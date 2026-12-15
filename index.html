@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grow wallet lab</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2230; --muted:#6b7385; --line:#e3e6ec; --accent:#2f6fed; --ok:#1f9d55; --bad:#d64545; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chips label { display:inline-flex; gap:4px; align-items:center; margin:4px 10px 0 0; color:var(--ink); font-size:13px; }
+  .chips input { width:auto; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #log { font:12px/1.4 ui-monospace, Menlo, monospace; height:520px; overflow:auto; background:#0f1420; color:#cfd6e4; border-radius:8px; padding:10px; white-space:pre-wrap; word-break:break-all; }
+  #log .req { color:#8ab4ff; } #log .res { color:#9be39b; } #log .evt { color:#ffd479; } #log .err { color:#ff8a8a; }
+  .muted { color:var(--muted); font-size:12px; }
+  .status { font-size:12px; padding:2px 8px; border-radius:99px; background:#eef1f6; }
+  /* the "native modal" mock */
+  .backdrop { position:fixed; inset:0; background:rgba(15,20,32,.45); display:none; align-items:flex-end; justify-content:center; z-index:10; }
+  .backdrop.show { display:flex; }
+  .sheet { width:min(440px,100%); max-height:92vh; overflow:auto; background:#fff; border-radius:16px 16px 0 0; padding:18px; box-shadow:0 -8px 30px rgba(0,0,0,.2); }
+  .sheet header { all:unset; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sheet h3 { margin:0; font-size:17px; }
+  .method { display:flex; justify-content:space-between; align-items:center; width:100%; padding:12px; margin:6px 0; border-radius:10px; text-align:left; }
+  .method:hover { border-color:var(--accent); }
+  .qr { display:block; margin:10px auto; max-width:220px; }
+  iframe.card { width:100%; height:520px; border:1px solid var(--line); border-radius:10px; }
+  .result-ok { color:var(--ok); font-weight:600; } .result-bad { color:var(--bad); font-weight:600; }
+  #sdkHost { min-height:40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grow wallet lab</h1>
+  <div class="tabs row">
+    <button id="tabHeadless" class="on">Headless client (native-modal prototype)</button>
+    <button id="tabSdk">Official web SDK</button>
+  </div>
+  <span id="cfg" class="status">checking server…</span>
+</header>
+
+<main>
+  <div>
+    <section>
+      <h2>1 · Create payment process (server)</h2>
+      <label>Sum (₪)</label><input id="sum" value="1">
+      <label>Full name</label><input id="fullName" value="Test Buyer">
+      <label>Phone</label><input id="phone" value="0500000000">
+      <label>Methods (transactionTypes)</label>
+      <div class="chips">
+        <label><input type="checkbox" value="1" checked> Card (1)</label>
+        <label><input type="checkbox" value="6" checked> Bit (6)</label>
+        <label><input type="checkbox" value="15" checked> Bank (15)</label>
+        <label><input type="checkbox" value="5" checked> PayBox (5)</label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="create" class="primary">Create → authCode</button>
+      </div>
+      <label>authCode (or paste one)</label><input id="authCode" placeholder="from createPaymentProcess">
+    </section>
+
+    <section style="margin-top:16px">
+      <h2>2 · Open wallet</h2>
+      <label>Environment</label>
+      <select id="env"><option>DEV</option><option>PRODUCTION</option></select>
+      <div id="headlessOpts">
+        <label>Platform sent to Grow</label>
+        <select id="platform">
+          <option value="web">web (QR codes)</option>
+          <option value="iphone">iphone (app deep links)</option>
+          <option value="android">android (app deep links)</option>
+        </select>
+        <p class="muted">"iphone"/"android" is what a React Native app would send: Bit and PayBox come back as links that open their apps.</p>
+      </div>
+      <div class="row"><button id="open" class="primary">Open wallet</button></div>
+      <div id="sdkHost"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Network + events <span class="muted" style="text-transform:none">(every Grow call, in order)</span></h2>
+    <div class="row" style="margin-bottom:8px"><button id="clear">Clear</button><button id="copy">Copy log</button></div>
+    <div id="log"></div>
+  </section>
+</main>
+
+<!-- Mock of the native modal: plain HTML here, React Native components later -->
+<div class="backdrop" id="backdrop">
+  <div class="sheet">
+    <header>
+      <h3 id="sheetTitle">Payment</h3>
+      <div class="row"><span id="timer" class="status"></span><button id="closeSheet">✕</button></div>
+    </header>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script type="module">
+import { createGrowWallet, PaymentType, PaymentMethodName } from './grow-headless.js';
+
+const $ = (id) => document.getElementById(id);
+const logEl = $('log');
+let mode = 'headless';
+let wallet = null;
+
+function log(cls, msg, data) {
+  const line = document.createElement('div');
+  line.className = cls;
+  const t = new Date().toLocaleTimeString();
+  line.textContent = `[${t}] ${msg}` + (data !== undefined ? '\n' + JSON.stringify(data, null, 2) : '');
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+const headlessLog = (msg, data) => log(msg.startsWith('POST') || msg.startsWith('GET') ? 'req' : msg.startsWith('<-') ? 'res' : msg.startsWith('event') ? 'evt' : '', msg, data);
+
+$('clear').onclick = () => (logEl.textContent = '');
+$('copy').onclick = () => navigator.clipboard.writeText(logEl.innerText);
+
+fetch('/api/config').then((r) => r.json()).then((c) => {
+  $('cfg').textContent = c.configured ? `server ready · ${c.server}` : 'server: set GROW_USER_ID + GROW_PAGE_CODE';
+  $('cfg').style.background = c.configured ? '#e3f6ea' : '#fdeaea';
+});
+
+// ---------- tabs ----------
+function setMode(m) {
+  mode = m;
+  $('tabHeadless').classList.toggle('on', m === 'headless');
+  $('tabSdk').classList.toggle('on', m === 'sdk');
+  $('headlessOpts').style.display = m === 'headless' ? '' : 'none';
+}
+$('tabHeadless').onclick = () => setMode('headless');
+$('tabSdk').onclick = () => setMode('sdk');
+
+// ---------- step 1 ----------
+$('create').onclick = async () => {
+  const transactionTypes = [...document.querySelectorAll('.chips input:checked')].map((i) => Number(i.value));
+  const body = { sum: $('sum').value, fullName: $('fullName').value, phone: $('phone').value, transactionTypes };
+  log('req', 'POST /api/create-payment (server → Grow createPaymentProcess)', body);
+  const res = await (await fetch('/api/create-payment', { method: 'POST', body: JSON.stringify(body) })).json();
+  log(res.status == 1 ? 'res' : 'err', '<- createPaymentProcess', res);
+  const code = res?.data?.authCode || res?.authCode;
+  if (code) $('authCode').value = code;
+};
+
+// ---------- step 2 ----------
+$('open').onclick = () => (mode === 'sdk' ? openOfficial() : openHeadless());
+
+// Official SDK, with fetch wrapped so its calls show in the log.
+let sdkLoaded = false;
+function openOfficial() {
+  const authCode = $('authCode').value.trim();
+  if (!authCode) return log('err', 'No authCode');
+  if (!window.__fetchWrapped) {
+    const orig = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const u = typeof input === 'string' ? input : input.url;
+      const isGrow = /meshulam|grow\.security/.test(u);
+      if (isGrow && !/\.(css|html|json)$/.test(u)) {
+        const body = init.body instanceof URLSearchParams ? Object.fromEntries(init.body) : init.body;
+        log('req', `[SDK] ${init.method || 'GET'} ${u}`, body);
+      }
+      const res = await orig(input, init);
+      if (isGrow && !/\.(css|html|json)$/.test(u)) {
+        res.clone().text().then((t) => { let j; try { j = JSON.parse(t); } catch { j = t.slice(0, 300); } log('res', `[SDK] <- ${u.split('/').pop()}`, j); });
+      }
+      return res;
+    };
+    window.addEventListener('message', (e) => { if (/meshulam/.test(e.origin)) log('evt', `[SDK] postMessage from ${e.origin}`, e.data); });
+    window.__fetchWrapped = true;
+  }
+  const events = {};
+  for (const n of ['onSuccess', 'onFailure', 'onError', 'onTimeout', 'onWalletChange', 'onPaymentStart', 'onPaymentCancel']) {
+    events[n] = (r) => log('evt', `[SDK] ${n}`, r);
+  }
+  const go = () => {
+    // init() resolves before the runtime script (mp.min.js) finishes loading,
+    // so wait for window.growRuntime before rendering.
+    growPayment.init({ environment: $('env').value, version: 1, debugMode: true, events }).then(async () => {
+      for (let i = 0; i < 100 && !window.growRuntime; i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 500)); // let its html/css/json resources load
+      growPayment.renderPaymentOptions(authCode);
+    });
+  };
+  if (sdkLoaded) return go();
+  const s = document.createElement('script');
+  s.src = 'https://cdn.meshulam.co.il/sdk/gs.min.js';
+  s.onload = () => { sdkLoaded = true; go(); };
+  document.head.appendChild(s);
+}
+
+// ---------- headless: the native-modal prototype ----------
+const body = $('sheetBody');
+const show = () => $('backdrop').classList.add('show');
+const hide = () => $('backdrop').classList.remove('show');
+$('closeSheet').onclick = async () => { await wallet?.cancel(); wallet?.close(); hide(); };
+
+async function openHeadless() {
+  const authCode = $('authCode').value.trim();
+  if (!authCode) return log('err', 'No authCode');
+  wallet?.close();
+  wallet = createGrowWallet({
+    environment: $('env').value,
+    platform: $('platform').value,
+    origin: location.host,
+    log: headlessLog,
+    events: {
+      onSuccess: (r) => renderResult(true, r),
+      onFailure: (r) => renderResult(false, r),
+      onError: (r) => renderResult(false, r),
+      onTimeout: (r) => renderResult(false, r),
+      onTick: (s) => ($('timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`),
+    },
+  });
+  body.innerHTML = '<p class="muted">Loading…</p>';
+  show();
+  try {
+    const info = await wallet.open(authCode);
+    renderMethods(info);
+  } catch (e) {
+    body.innerHTML = `<p class="result-bad">${e.message}</p>`;
+  }
+}
+
+function renderMethods(info) {
+  $('sheetTitle').textContent = `Pay ₪${info.sum} · ${info.businessName || ''}`;
+  const label = { 1: 'Credit card', 6: 'Bit', 15: 'Bank transfer', 5: 'PayBox' };
+  body.innerHTML = `
+    <label>Full name</label><input id="f_full_name" value="${info.customer.full_name || ''}">
+    <label>Phone</label><input id="f_phone" value="${info.customer.phone || ''}">
+    ${info.paymentNumOptions?.length ? `<label>Payments</label><select id="f_payment_num">${info.paymentNumOptions.map((n) => `<option>${n}</option>`).join('')}</select>` : ''}
+    <div style="margin-top:12px">${info.methods.map((m) => `<button class="method" data-m="${m}"><span>${label[m]}</span><span>›</span></button>`).join('') || '<p class="muted">No supported methods on this page code.</p>'}</div>`;
+  body.querySelectorAll('.method').forEach((b) => (b.onclick = () => startMethod(Number(b.dataset.m), info)));
+}
+
+function collectFields() {
+  const f = { full_name: $('f_full_name')?.value, phone: $('f_phone')?.value };
+  if ($('f_payment_num')) f.payment_num = $('f_payment_num').value;
+  wallet.setFields(f);
+}
+
+async function startMethod(m, info) {
+  collectFields();
+  body.innerHTML = '<p class="muted">Starting…</p>';
+  try {
+    if (m === PaymentType.CREDIT) {
+      const { url } = await wallet.payCredit({ parentDomain: location.origin });
+      body.innerHTML = `<p class="muted">Grow-hosted card form (the one web surface the native modal needs):</p><iframe class="card" src="${url}"></iframe>${backBtn()}`;
+      window.onmessage = (e) => { if (/meshulam/.test(e.origin)) { headlessLog('event postMessage', e.data); wallet.handleCreditMessage(e.data); } };
+    } else if (m === PaymentType.BIT || m === PaymentType.PAYBOX) {
+      const r = m === PaymentType.BIT ? await wallet.payBit() : await wallet.payPayBox();
+      body.innerHTML = waitingHtml(PaymentMethodName[m], r);
+    } else if (m === PaymentType.BANK_TRANSFER) {
+      renderBankForm(info);
+      return;
+    }
+    wireBack(info);
+  } catch (e) {
+    body.innerHTML = `<p class="result-bad">${e.message}</p>${backBtn()}`;
+    wireBack(info);
+  }
+}
+
+function renderBankForm(info) {
+  const banks = Object.entries(info.bankList || {});
+  body.innerHTML = `
+    <label>Bank</label><select id="b_bank">${banks.map(([code, b]) => `<option value="${code}">${b.title || code}</option>`).join('')}</select>
+    <p class="muted">Raw display fields for bank transfer are in the log (drawWalletPageData). Add branch/account if Grow asks for them.</p>
+    <label>Branch code (optional)</label><input id="b_branch">
+    <label>Account (optional)</label><input id="b_account">
+    <label>Account owner (optional)</label><input id="b_owner">
+    <div class="row" style="margin-top:10px"><button class="primary" id="b_go">Pay by bank transfer</button>${backBtn()}</div>`;
+  wireBack(info);
+  $('b_go').onclick = async () => {
+    const f = { bank_code: $('b_bank').value };
+    if ($('b_branch').value) f.branch_code = $('b_branch').value;
+    if ($('b_account').value) f.bank_account = $('b_account').value;
+    if ($('b_owner').value) f.account_owner_name = $('b_owner').value;
+    body.innerHTML = '<p class="muted">Starting…</p>';
+    try {
+      const r = await wallet.payBankTransfer(f);
+      body.innerHTML = waitingHtml('bank transfer', { link: r.deepLink, qr: r.qr });
+    } catch (e) {
+      body.innerHTML = `<p class="result-bad">${e.message}</p>`;
+    }
+    body.insertAdjacentHTML('beforeend', backBtn());
+    wireBack(info);
+  };
+}
+
+function waitingHtml(name, r) {
+  return `<p>Waiting for ${name} payment… (polling Grow)</p>
+    ${r.qr ? `<img class="qr" src="${r.qr}" alt="QR">` : ''}
+    ${r.link ? `<p><a href="${r.link}" target="_blank" rel="noopener">Open app link</a><br><span class="muted">${r.link}</span></p>` : ''}
+    <div class="row"><button id="cancelPay">Cancel payment</button>${backBtn()}</div>`;
+}
+
+const backBtn = () => '<button id="back">Back to methods</button>';
+function wireBack(info) {
+  const b = $('back');
+  if (b) b.onclick = async () => { await wallet.cancel(); renderMethods(info); };
+  const c = $('cancelPay');
+  if (c) c.onclick = async () => { const ok = await wallet.cancel(); log('evt', `cancel → ${ok}`); renderMethods(info); };
+}
+
+function renderResult(ok, r) {
+  body.innerHTML = `<p class="${ok ? 'result-ok' : 'result-bad'}">${ok ? 'Paid ✓' : 'Not paid'}</p><pre style="white-space:pre-wrap;font-size:12px">${JSON.stringify(r, null, 2)}</pre>`;
+}
+</script>
+</body>
+</html>
