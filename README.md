@@ -1,6 +1,8 @@
-# grow-wallet-expo
+# react-native-grow-wallet
 
-A native React Native (Expo) payment sheet for [Grow](https://grow.business) (Meshulam) wallet payments: credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew and RTL, with no WebView except Grow's own hosted card form.
+A native payment sheet for React Native and Expo apps, for [Grow](https://grow.business) (Meshulam) wallet payments: credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew and RTL, with no WebView except Grow's own hosted card form.
+
+> **Status:** tested in Expo (Expo Go on iPhone, a development build on Android). Packaging for npm and plain React Native support are in progress.
 
 > **Unofficial.** This project is not made, endorsed or supported by Grow / Meshulam. It calls the same client endpoints Grow's web wallet SDK calls, which Grow does not document and may change at any time. Confirm with Grow before using it in production.
 
