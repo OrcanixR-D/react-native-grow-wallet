@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Documentation site on GitHub Pages.
 - Releases are also published to GitHub Packages as `@orcanixr-d/react-native-grow-wallet`, and each version gets a GitHub Release.
 
+### Changed
+
+- The sheet's header matches Grow's: a `סה"כ לתשלום` label over the amount, shown as Grow sends it with the shekel sign before it (`₪1000`). The business name is no longer shown; Grow's sheet doesn't show it either. It is still passed to Google Pay as the merchant name.
+- Payment methods follow the order of Grow's sheet and sit two per row on phones as well as tablets, with an odd last method taking the whole row. Phones used to show bank transfer on its own row below the others.
+
 ## [0.1.1] - 2026-12-16
 
 ### Changed

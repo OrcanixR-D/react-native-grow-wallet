@@ -20,7 +20,7 @@ Google Pay ships as an optional Expo native module inside the package. Where it 
 
 ## Tablets
 
-On screens whose short side is at least 600 points (iPad, Android tablets), the payment methods sit in a two-column grid, with bank transfer as the fourth tile.
+Phones and tablets use the same layout: the payment methods in Grow's order (card, Google Pay, Bit, PayBox, bank transfer), two per row. With an odd number, the last one takes the whole row: four methods are 2 + 2, three are 2 + 1, five are 2 + 2 + 1.
 
 <img class="screenshot" src="/images/tablet.png" alt="The payment sheet on iPad" width="760">
 

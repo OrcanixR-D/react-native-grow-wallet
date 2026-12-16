@@ -26,7 +26,7 @@ npm install react-native-grow-wallet
     </div>
   </div>
   <figure class="hero-shot">
-    <img src="/images/phone.png" alt="The payment sheet on iPhone: Bit, credit card, PayBox and bank transfer" width="320" height="455">
+    <img src="/images/phone.png" alt="The payment sheet on iPhone: Bit, credit card, PayBox and bank transfer" width="320" height="451">
   </figure>
 </section>
 
@@ -64,7 +64,7 @@ npm install react-native-grow-wallet
     <div class="cell">
       <span class="idx">05</span>
       <h3>Hebrew, right to left</h3>
-      <p>Grow's texts and button art. A list on phones, a two-column grid on tablets.</p>
+      <p>Grow's texts, button art and button order. Two methods per row; an odd one out takes the whole row.</p>
     </div>
     <div class="cell">
       <span class="idx">06</span>
@@ -117,8 +117,8 @@ function Checkout() {
 
 <section class="tablet">
   <h2>On tablets</h2>
-  <p>On iPad and Android tablets the methods sit in a two-column grid.</p>
-  <img src="/images/tablet.png" alt="The payment sheet on iPad with the payment methods in a two-column grid" width="1000" height="438" loading="lazy">
+  <p>The same sheet on iPad and Android tablets, two methods per row.</p>
+  <img src="/images/tablet.png" alt="The payment sheet on iPad, two payment methods per row" width="1000" height="438" loading="lazy">
 </section>
 
 <aside class="note">

@@ -27,7 +27,7 @@ Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew, with the same
 <table>
   <tr>
     <td align="center" valign="top"><img src="website/public/images/phone.png" width="260" alt="Payment sheet on iPhone"></td>
-    <td align="center" valign="top"><img src="website/public/images/tablet.png" width="460" alt="Payment sheet on iPad, methods in a two-column grid"></td>
+    <td align="center" valign="top"><img src="website/public/images/tablet.png" width="460" alt="Payment sheet on iPad, two payment methods per row"></td>
   </tr>
   <tr>
     <td align="center"><sub>Phone</sub></td>
@@ -45,7 +45,7 @@ Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew, with the same
 - **Every wallet method.** Card with installments, Bit, PayBox, bank transfer, and Google Pay on Android. Your Grow page decides which ones appear.
 - **Bit returns to your app.** Give it a `returnUrl` and the sheet finishes the payment when Bit sends the customer back, even if the system closed your app.
 - **The web SDK's events.** `onSuccess`, `onFailure`, `onError`, `onTimeout` and the rest, with the same shapes and Grow's own messages.
-- **Hebrew, right to left.** Grow's texts and button art. A list on phones, a two-column grid on tablets.
+- **Hebrew, right to left.** Grow's texts, button art and button order. Two methods per row; an odd one out takes the whole row.
 - **Expo or bare React Native.** Runs in Expo Go, development builds and plain React Native. Google Pay is an optional native module.
 - **Typed.** Written in TypeScript, with declarations included.
 - **UI-free client.** Build your own interface on the same protocol.

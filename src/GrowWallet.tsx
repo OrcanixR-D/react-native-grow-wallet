@@ -819,15 +819,21 @@ export function GrowWalletProvider({
               <>
                 <View style={s.header}>
                   <View style={{ flex: 1 }}>
-                    {info?.businessName ? (
-                      <Text style={s.business} numberOfLines={1}>
-                        {info.businessName}
+                    {info ? (
+                      <Text style={s.sumLabel} numberOfLines={1}>
+                        {t("sdk_payment_methods__sum_label")}
                       </Text>
                     ) : null}
+                    {/* Like Grow's sheet: the sum as Grow sends it, then a smaller shekel sign. */}
                     <Text style={s.title}>
-                      {info
-                        ? `₪${Number(info.sum).toFixed(2)}`
-                        : t("app_payment")}
+                      {info ? (
+                        <>
+                          <Text style={s.shekel}>₪</Text>
+                          {String(info.sum)}
+                        </>
+                      ) : (
+                        t("app_payment")
+                      )}
                     </Text>
                   </View>
                   <View style={s.row}>
@@ -1741,12 +1747,14 @@ const BRAND: Record<
   14: { bg: "#000000", fg: "#ffffff" },
 };
 
-// Tablet = the screen's shorter side is at least 600pt (iPad, Android tablets).
-const TABLET_MIN_SIDE = 600;
-function useIsTablet() {
-  const { width, height } = useWindowDimensions();
-  return Math.min(width, height) >= TABLET_MIN_SIDE;
-}
+// The order of the buttons in Grow's own sheet (w.html).
+const METHOD_ORDER: PaymentTypeId[] = [
+  PaymentType.CREDIT,
+  PaymentType.GOOGLE_PAY,
+  PaymentType.BIT,
+  PaymentType.PAYBOX,
+  PaymentType.BANK_TRANSFER,
+];
 
 function PaymentButtons({
   methods,
@@ -1759,18 +1767,15 @@ function PaymentButtons({
   t: Translate;
   onChoose: (m: PaymentTypeId) => void;
 }) {
-  // Tablets: every method is a tile, two per row (2x2 for four methods).
-  // Phones: bank transfer keeps its own full-width row under the tiles.
-  const tablet = useIsTablet();
-  const tiles = tablet
-    ? methods
-    : methods.filter((m) => m !== PaymentType.BANK_TRANSFER);
-  const hasBank = !tablet && methods.includes(PaymentType.BANK_TRANSFER);
+  // Grow's sheet order, then two per row on every device; an odd last
+  // method takes the whole row. 4 → 2+2, 3 → 2+1, 5 → 2+2+1, 2 → 2, 1 → 1.
+  const ordered = [...methods].sort(
+    (a, b) => METHOD_ORDER.indexOf(a) - METHOD_ORDER.indexOf(b),
+  );
   return (
     <View style={s.grid}>
-      {tiles.map((m, i) => {
-        // A lone last tile (odd count) takes the whole row.
-        const full = tiles.length % 2 === 1 && i === tiles.length - 1;
+      {ordered.map((m, i) => {
+        const full = ordered.length % 2 === 1 && i === ordered.length - 1;
         return (
           <PaymentButton
             key={m}
@@ -1782,15 +1787,6 @@ function PaymentButtons({
           />
         );
       })}
-      {hasBank && (
-        <PaymentButton
-          type={PaymentType.BANK_TRANSFER}
-          logos={logos}
-          t={t}
-          full
-          onPress={() => onChoose(PaymentType.BANK_TRANSFER)}
-        />
-      )}
     </View>
   );
 }
@@ -1943,19 +1939,19 @@ const s = StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#050533",
-    letterSpacing: -0.5,
+    fontSize: 24,
+    fontWeight: "500",
+    color: "#111111",
     textAlign: "left",
     writingDirection: "rtl",
   },
-  business: {
-    fontSize: 13,
-    color: "#6b7385",
-    fontWeight: "500",
+  shekel: { fontSize: 16 },
+  sumLabel: {
+    fontSize: 16,
+    color: "#706a70",
     textAlign: "left",
     writingDirection: "rtl",
+    marginBottom: 2,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
