@@ -1010,7 +1010,6 @@ export function GrowWalletProvider({
                 <BankForm
                   info={info}
                   wallet={walletRef.current}
-                  defaultOwner={values.full_name ?? ""}
                   t={t}
                   onSubmit={payBank}
                   onBack={() => setScreen({ name: "methods" })}
@@ -1561,14 +1560,12 @@ function RichText({ text, style }: { text: string; style: any }) {
 function BankForm({
   info,
   wallet,
-  defaultOwner,
   t,
   onSubmit,
   onBack,
 }: {
   info: GrowWalletInfo;
   wallet: GrowWallet | null;
-  defaultOwner: string;
   t: Translate;
   onSubmit: (f: {
     bank_code: string;
@@ -1596,12 +1593,21 @@ function BankForm({
   } | null>(null);
   const [branchQuery, setBranchQuery] = useState("");
   const [account, setAccount] = useState("");
-  const [owner, setOwner] = useState(defaultOwner);
+  // Not prefilled: the account holder may not be the buyer.
+  const [owner, setOwner] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // While the keyboard is up, hide the texts above the search so the bank or
   // branch results get the room left above the keyboard.
   const [typing, setTyping] = useState(false);
+  // Which field has the keyboard; decides what gives way above it.
+  const [focus, setFocus] = useState<
+    "bank" | "branch" | "account" | "owner" | null
+  >(null);
+  const focusProps = (f: "bank" | "branch" | "account" | "owner") => ({
+    onFocus: () => setFocus(f),
+    onBlur: () => setFocus((cur) => (cur === f ? null : cur)),
+  });
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
     const hide = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
@@ -1680,12 +1686,16 @@ function BankForm({
   // No scrolling of the form itself: the open bank or branch list takes the
   // room that is left and scrolls inside; the send button stays in view.
   const listOpen = !bank || !branch;
+  // With the keyboard up, only the focused field and what it needs stay:
+  // the bank and branch shrink to one line above it, the rest hides.
+  const kb = typing ? focus : null;
+  const compact = kb !== null && kb !== "bank" && !!selected;
   return (
     <View style={s.bankForm}>
-      {typing ? null : <BackLink t={t} onPress={onBack} />}
+      {kb ? null : <BackLink t={t} onPress={onBack} />}
       {/* The instructions until a bank is picked; after that the branch and
           account fields need the room. */}
-      {bank || typing ? null : (
+      {bank || kb ? null : (
         <>
           <Text style={s.sectionTitle}>
             {t("sdk_bank_transfer_form_instructions_title")}
@@ -1696,78 +1706,26 @@ function BankForm({
         </>
       )}
 
-      {/* Typing the account details: bank and branch shrink to one line so
-          the account fields sit above the keyboard. */}
-      {typing && !listOpen && selected && branch ? (
+      {compact && selected ? (
         <Text style={s.bankSummary} numberOfLines={1}>
-          {selected.title} · {t("app_branch")} {branch.branch_code}
+          {selected.title}
+          {branch && kb !== "branch"
+            ? ` · ${t("app_branch")} ${branch.branch_code}`
+            : ""}
         </Text>
       ) : (
-        <Text style={s.label}>{t("app_bank")}</Text>
-      )}
-      {typing && !listOpen ? null : selected && bank ? (
-        <Pressable
-          style={[s.method, s.methodOn]}
-          onPress={() => pickBank(null)}
-        >
-          <BankLogo path={selected.icon_path} />
-          <View style={s.methodBody}>
-            <Text style={s.methodText}>{selected.title}</Text>
-            <Text style={s.hint}>
-              {t("app_bank")} {bank}
-            </Text>
-          </View>
-          <Text style={s.change}>{t("app_change")}</Text>
-        </Pressable>
-      ) : (
         <>
-          <Field
-            icon="search"
-            value={bankQuery}
-            onChangeText={setBankQuery}
-            placeholder={t("app_search_bank")}
-          />
-          <View style={[s.list, s.listFill]}>
-            <ScrollView keyboardShouldPersistTaps="handled">
-              {shownBanks.map(([code, b]) => (
-                <Pressable
-                  key={code}
-                  style={({ pressed }) => [s.listRow, pressed && s.pressed]}
-                  onPress={() => pickBank(code)}
-                >
-                  <BankLogo path={b.icon_path} />
-                  <Text
-                    style={[s.methodText, { flex: 1 }]}
-                    numberOfLines={1}
-                  >
-                    {b.title}
-                  </Text>
-                  <Text style={s.hint}>{code}</Text>
-                </Pressable>
-              ))}
-              {shownBanks.length === 0 && (
-                <Text style={[s.muted, { padding: 12 }]}>
-                  {t("app_no_bank_match")}
-                </Text>
-              )}
-            </ScrollView>
-          </View>
-        </>
-      )}
-
-      {bank && (
-        <>
-          {typing && !listOpen ? null : (
-            <Text style={s.label}>{t("app_branch")}</Text>
-          )}
-          {typing && !listOpen ? null : branch ? (
+          <Text style={s.label}>{t("app_bank")}</Text>
+          {selected && bank ? (
             <Pressable
               style={[s.method, s.methodOn]}
-              onPress={() => setBranch(null)}
+              onPress={() => pickBank(null)}
             >
-              <View style={[s.methodBody, { marginLeft: 0 }]}>
-                <Text style={s.methodText}>
-                  {branch.branch_code} · {branch.branch_name}
+              <BankLogo path={selected.icon_path} />
+              <View style={s.methodBody}>
+                <Text style={s.methodText}>{selected.title}</Text>
+                <Text style={s.hint}>
+                  {t("app_bank")} {bank}
                 </Text>
               </View>
               <Text style={s.change}>{t("app_change")}</Text>
@@ -1775,52 +1733,124 @@ function BankForm({
           ) : (
             <>
               <Field
-                icon="pin"
-                value={branchQuery}
-                onChangeText={setBranchQuery}
-                placeholder={t("app_search_branch")}
+                icon="search"
+                value={bankQuery}
+                onChangeText={setBankQuery}
+                placeholder={t("app_search_bank")}
+                {...focusProps("bank")}
               />
               <View style={[s.list, s.listFill]}>
                 <ScrollView keyboardShouldPersistTaps="handled">
-                  {branches.length === 0 && (
-                    <ActivityIndicator style={{ padding: 14 }} />
-                  )}
-                  {shownBranches.map((b) => (
+                  {shownBanks.map(([code, b]) => (
                     <Pressable
-                      key={b.branch_code}
+                      key={code}
                       style={({ pressed }) => [s.listRow, pressed && s.pressed]}
-                      onPress={() => setBranch(b)}
+                      onPress={() => pickBank(code)}
                     >
-                      <Text style={[s.methodText, { width: 52 }]}>
-                        {b.branch_code}
-                      </Text>
+                      <BankLogo path={b.icon_path} />
                       <Text
-                        style={[s.hint, { flex: 1, marginTop: 0 }]}
+                        style={[s.methodText, { flex: 1 }]}
                         numberOfLines={1}
                       >
-                        {b.branch_name}
+                        {b.title}
                       </Text>
+                      <Text style={s.hint}>{code}</Text>
                     </Pressable>
                   ))}
+                  {shownBanks.length === 0 && (
+                    <Text style={[s.muted, { padding: 12 }]}>
+                      {t("app_no_bank_match")}
+                    </Text>
+                  )}
                 </ScrollView>
               </View>
             </>
           )}
+        </>
+      )}
 
-          <Text style={s.label}>{t("app_account_number")}</Text>
-          <Field
-            icon="hash"
-            value={account}
-            onChangeText={(x) => setAccount(x.replace(/\D/g, ""))}
-            keyboardType="number-pad"
-          />
-          <Text style={s.label}>{t("app_account_owner")}</Text>
-          <Field
-            icon="user"
-            value={owner}
-            onChangeText={setOwner}
-            autoComplete="name"
-          />
+      {bank && (
+        <>
+          {/* Branch: hidden while typing the account details (it is in the
+              summary line). */}
+          {compact && kb !== "branch" ? null : (
+            <>
+              <Text style={s.label}>{t("app_branch")}</Text>
+              {branch ? (
+                <Pressable
+                  style={[s.method, s.methodOn]}
+                  onPress={() => setBranch(null)}
+                >
+                  <View style={[s.methodBody, { marginLeft: 0 }]}>
+                    <Text style={s.methodText}>
+                      {branch.branch_code} · {branch.branch_name}
+                    </Text>
+                  </View>
+                  <Text style={s.change}>{t("app_change")}</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <Field
+                    icon="pin"
+                    value={branchQuery}
+                    onChangeText={setBranchQuery}
+                    placeholder={t("app_search_branch")}
+                    {...focusProps("branch")}
+                  />
+                  <View style={[s.list, s.listFill]}>
+                    <ScrollView keyboardShouldPersistTaps="handled">
+                      {branches.length === 0 && (
+                        <ActivityIndicator style={{ padding: 14 }} />
+                      )}
+                      {shownBranches.map((b) => (
+                        <Pressable
+                          key={b.branch_code}
+                          style={({ pressed }) => [
+                            s.listRow,
+                            pressed && s.pressed,
+                          ]}
+                          onPress={() => setBranch(b)}
+                        >
+                          <Text style={[s.methodText, { width: 52 }]}>
+                            {b.branch_code}
+                          </Text>
+                          <Text
+                            style={[s.hint, { flex: 1, marginTop: 0 }]}
+                            numberOfLines={1}
+                          >
+                            {b.branch_name}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                  </View>
+                </>
+              )}
+            </>
+          )}
+
+          {/* Account details: hidden while searching a branch, so the
+              branch results get the room above the keyboard. */}
+          {kb === "branch" ? null : (
+            <>
+              <Text style={s.label}>{t("app_account_number")}</Text>
+              <Field
+                icon="hash"
+                value={account}
+                onChangeText={(x) => setAccount(x.replace(/\D/g, ""))}
+                keyboardType="number-pad"
+                {...focusProps("account")}
+              />
+              <Text style={s.label}>{t("app_account_owner")}</Text>
+              <Field
+                icon="user"
+                value={owner}
+                onChangeText={setOwner}
+                autoComplete="name"
+                {...focusProps("owner")}
+              />
+            </>
+          )}
         </>
       )}
 
