@@ -265,6 +265,8 @@ Releases are automatic ([`publish.yml`](.github/workflows/publish.yml)). Merging
 4. npm ([trusted publishing](https://docs.npmjs.com/trusted-publishers): no npm token in GitHub, each release with a provenance statement), GitHub Packages, the GitHub Release and the docs site follow.
 5. `main` is merged back into `develop`.
 
+The site is deployed only after npm has the version, and shows the version from `package.json`. A daily check ([`version-sync.yml`](.github/workflows/version-sync.yml)) compares the site's `version.json`, `main` and npm: it redeploys the site if it is behind, and fails (GitHub emails the maintainers) if a release didn't reach npm.
+
 An empty **Unreleased** releases nothing, so docs and chores can go to `main` without a new version. Try the plan locally with `node scripts/release.mjs --dry-run`.
 
 </details>

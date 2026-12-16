@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { defineConfig, type DefaultTheme } from "vitepress";
 
 // The version shown on the site comes from the library's package.json, which
@@ -18,6 +19,11 @@ export default defineConfig<DefaultTheme.Config & { version: string }>({
   description:
     "Native payment sheet for Grow (Meshulam) in React Native and Expo: credit card, Bit, PayBox, bank transfer and Google Pay. Hebrew, right to left.",
   cleanUrls: true,
+  // version.json next to the pages: the daily check (version-sync.yml)
+  // compares it with npm.
+  buildEnd({ outDir }) {
+    writeFileSync(join(outDir, "version.json"), JSON.stringify({ version }) + "\n");
+  },
   lastUpdated: true,
   head: [
     ["link", { rel: "icon", type: "image/svg+xml", href: `${base}favicon.svg` }],

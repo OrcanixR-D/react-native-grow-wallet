@@ -1,0 +1,60 @@
+name: Version sync
+
+# Daily check that the docs site, main and npm show the same version.
+#   - Site behind npm: redeploys the site from main (Pages deploys only from
+#     main, so this starts pages.yml there) and waits until it shows the
+#     right version.
+#   - main and npm differ: a release didn't finish. The run fails, so GitHub
+#     emails the maintainers; re-run the failed jobs of that Release run.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To start pages.yml on main.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE: https://orcanixr-d.github.io/react-native-grow-wallet/version.json
+    steps:
+      - name: Read the three versions
+        id: v
+        run: |
+          npm_v=$(npm view react-native-grow-wallet dist-tags.latest)
+          main_v=$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=main" \
+            -H "Accept: application/vnd.github.raw" | jq -r .version)
+          site_v=$(curl -fsSL "$SITE?$(date +%s)" | jq -r .version || true)
+          site_v=${site_v:-none}
+          echo "npm $npm_v · main $main_v · site $site_v"
+          echo "npm=$npm_v" >> "$GITHUB_OUTPUT"
+          echo "main=$main_v" >> "$GITHUB_OUTPUT"
+          echo "site=$site_v" >> "$GITHUB_OUTPUT"
+
+      - name: main and npm must agree
+        if: steps.v.outputs.main != steps.v.outputs.npm
+        run: |
+          echo "::error::main is at ${{ steps.v.outputs.main }} but npm's latest is ${{ steps.v.outputs.npm }}. A release didn't finish: open the last Release run and re-run its failed jobs."
+          exit 1
+
+      - name: Redeploy the site from main
+        if: steps.v.outputs.site != steps.v.outputs.npm
+        run: |
+          echo "Site shows ${{ steps.v.outputs.site }}, npm ${{ steps.v.outputs.npm }}: redeploying."
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          # Wait for the deploy, then for the CDN: up to 15 minutes.
+          for i in $(seq 1 30); do
+            sleep 30
+            site_v=$(curl -fsSL "$SITE?$(date +%s)" | jq -r .version || true)
+            echo "site: ${site_v:-none}"
+            [ "$site_v" = "${{ steps.v.outputs.npm }}" ] && exit 0
+          done
+          echo "::error::The site still shows $site_v after redeploying; check the Docs site run."
+          exit 1

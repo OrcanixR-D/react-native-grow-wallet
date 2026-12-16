@@ -133,8 +133,9 @@ jobs:
             --notes "Install: \`npm install react-native-grow-wallet@${TAG#v}\` · [Changelog](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) · [Docs](https://orcanixr-d.github.io/react-native-grow-wallet/)"
 
   docs:
-    # The release commit dates the changelog; redeploy the site with it.
-    needs: version
+    # The release commit dates the changelog and sets the version the site
+    # shows. After npm, so the site never shows a version npm doesn't have.
+    needs: [version, npm]
     if: needs.version.outputs.version != ''
     permissions:
       contents: read
