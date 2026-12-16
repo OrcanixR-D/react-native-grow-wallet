@@ -45,11 +45,11 @@ import {
   type PaymentTypeId,
 } from "./grow-headless";
 import {
-  hasGooglePayModule,
+  hasGooglePay,
   isReadyToPay,
   loadPaymentData,
   type GooglePayEnvironment,
-} from "../../modules/grow-google-pay";
+} from "./googlePay";
 
 type WaitingMethod = "bit" | "paybox" | "bank_transfer";
 type Screen =
@@ -288,7 +288,7 @@ export function GrowWalletProvider({
    */
   returnUrl?: string;
   /**
-   * Grow wallet API base URL. Default: PRODUCTION
+   * Grow wallet API base URL.
    * Default: SANDBOX https://sandbox.meshulam.co.il/api/light/web/1.0,
    * PRODUCTION https://secure.meshulam.co.il/api/light/web/1.0.
    */
@@ -404,7 +404,7 @@ export function GrowWalletProvider({
       environment,
       platform: devicePlatform(),
       origin: cardParentOrigin.replace(/^https?:\/\//, ""),
-      googlePay: hasGooglePayModule,
+      googlePay: hasGooglePay(),
       returnUrl,
       apiBaseUrl,
       // Events are forwarded below; skip the client's own copies of them.
@@ -1897,7 +1897,9 @@ const s = StyleSheet.create({
   },
   // Hebrew UI: lay out right-to-left inside the sheet, whatever the app's direction.
   // Inside it textAlign 'left' means "start" (= right); 'right' would flip to the left edge.
-  rtl: { direction: "rtl" },
+  // react-native-web has no `direction` style (it would log an error); the web
+  // preview keeps its left-to-right layout.
+  rtl: Platform.OS === "web" ? {} : { direction: "rtl" },
   required: { color: "#9aa1b0", fontWeight: "400" },
   fieldInvalid: { borderColor: "#f04438" },
   fieldError: {

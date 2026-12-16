@@ -54,7 +54,9 @@ http.createServer(async (req, res) => {
     }
     const path = req.url === '/' ? '/index.html' : req.url.split('?')[0];
     if (!/^\/[\w.-]+$/.test(path)) { res.writeHead(404); return res.end(); }
-    const body = await readFile(join(ROOT, path));
+    // The lab runs the library's own client.
+    const file = path === '/grow-headless.js' ? join(ROOT, '..', 'src', 'grow-headless.js') : join(ROOT, path);
+    const body = await readFile(file);
     res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
     res.end(body);
   } catch (e) {

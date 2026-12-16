@@ -18,7 +18,7 @@ import {
   type GrowEnv,
 } from "./src/config";
 import * as Linking from "expo-linking";
-import { GrowWalletProvider, useGrowWallet } from "./src/grow/GrowWallet";
+import { GrowWalletProvider, useGrowWallet } from "react-native-grow-wallet";
 
 // Where Bit sends the customer back after approving: this app (exp://... in
 // Expo Go, growexpodemo://... in a build) instead of Grow's web finish page.

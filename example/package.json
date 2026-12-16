@@ -1,5 +1,5 @@
 {
-  "name": "grow-expo-demo",
+  "name": "react-native-grow-wallet-example",
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
@@ -10,6 +10,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-grow-wallet": "file:..",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-svg": "15.16.0",
     "react-native-web": "^0.21.4",
@@ -31,5 +32,10 @@
     "ios:production": "EXPO_PUBLIC_GROW_ENV=production expo start --ios",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": ".."
+    }
+  }
 }

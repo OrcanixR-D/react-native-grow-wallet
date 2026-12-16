@@ -1,0 +1,59 @@
+{
+  "name": "react-native-grow-wallet",
+  "version": "0.1.0",
+  "description": "Unofficial native payment sheet for Grow (Meshulam) wallet payments in React Native and Expo: credit card, Bit, PayBox, bank transfer and Google Pay. Hebrew, RTL.",
+  "main": "lib/index.js",
+  "module": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "source": "src/index.ts",
+  "files": [
+    "lib",
+    "src",
+    "android/build.gradle",
+    "android/src",
+    "expo-module.config.json",
+    "react-native.config.js"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "node test/run.mjs"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*",
+    "react-native-svg": ">=12",
+    "react-native-webview": ">=11"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-svg": "15.16.0",
+    "react-native-webview": "14.0.1",
+    "typescript": "~6.0.3"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "grow",
+    "meshulam",
+    "payments",
+    "bit",
+    "paybox",
+    "google-pay",
+    "israel",
+    "rtl"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrcanixR-D/react-native-grow-wallet.git"
+  },
+  "homepage": "https://github.com/OrcanixR-D/react-native-grow-wallet#readme",
+  "bugs": {
+    "url": "https://github.com/OrcanixR-D/react-native-grow-wallet/issues"
+  },
+  "license": "MIT"
+}

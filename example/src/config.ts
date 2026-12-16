@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import type { GrowSdkEnvironment } from './grow/grow-headless';
+import type { GrowSdkEnvironment } from 'react-native-grow-wallet';
 
 // ---- sandbox / production flag ---------------------------------------------
 // Set at start:   EXPO_PUBLIC_GROW_ENV=production npx expo start
