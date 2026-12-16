@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://orcanixr-d.github.io/react-native-grow-wallet/
+    about: Guides, API reference and the Grow protocol notes.
+  - name: Report a security vulnerability
+    url: https://github.com/OrcanixR-D/react-native-grow-wallet/security/advisories/new
+    about: Please report security problems privately.
+  - name: Grow (Meshulam) account or payout questions
+    url: https://grow.business
+    about: This project is unofficial. Questions about your Grow account go to Grow.

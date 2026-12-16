@@ -1,0 +1,63 @@
+name: Bug report
+description: Something doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **don't include** real card numbers, credentials, `authCode`s or customer details. Sandbox examples are enough.
+        Security problem? Report it privately instead: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create a sandbox payment with ...
+        2. Open the sheet and tap ...
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Payment method
+      multiple: true
+      options: [Credit card, Bit, PayBox, Bank transfer, Google Pay, Not specific to a method]
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: Grow environment
+      options: [SANDBOX, PRODUCTION]
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options: [iOS device, iOS simulator, Android device, Android emulator, Web]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: react-native-grow-wallet, React Native, Expo SDK (if any), OS version.
+      placeholder: "react-native-grow-wallet 0.1.1, React Native 0.81, Expo SDK 54, iOS 26"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of the provider's `log` prop, or console errors. Remove anything private.
+      render: shell

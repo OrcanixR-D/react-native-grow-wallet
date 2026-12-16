@@ -1,0 +1,1 @@
+<!--@include: ../../docs/BEHAVIOR.md-->

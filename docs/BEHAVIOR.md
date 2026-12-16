@@ -1,6 +1,6 @@
 # How the sheet behaves
 
-Details of what the sheet does, matched against Grow's web SDK. For setup see the [README](../README.md).
+Details of what the sheet does, matched against Grow's web SDK. For setup see the [README](https://github.com/OrcanixR-D/react-native-grow-wallet#readme).
 
 ## Events in detail
 

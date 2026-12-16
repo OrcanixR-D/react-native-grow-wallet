@@ -9,15 +9,18 @@ Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew and right to l
 [![CI](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/npm/types/react-native-grow-wallet?logo=typescript&logoColor=white)](src/index.ts)
 [![license](https://img.shields.io/npm/l/react-native-grow-wallet)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-website-2f5bea)](https://orcanixr-d.github.io/react-native-grow-wallet/)
 <br>
 ![iOS](https://img.shields.io/badge/iOS-supported-000000?logo=apple)
 ![Android](https://img.shields.io/badge/Android-supported-3DDC84?logo=android&logoColor=white)
 ![Expo](https://img.shields.io/badge/Expo-compatible-000020?logo=expo)
 
+**[Documentation](https://orcanixr-d.github.io/react-native-grow-wallet/)** · [Getting started](https://orcanixr-d.github.io/react-native-grow-wallet/guide/getting-started) · [API](https://orcanixr-d.github.io/react-native-grow-wallet/api/provider) · [Changelog](CHANGELOG.md)
+
 <table>
   <tr>
-    <td align="center" valign="top"><img src="docs/images/phone.png" width="260" alt="Payment sheet on iPhone"></td>
-    <td align="center" valign="top"><img src="docs/images/tablet.png" width="460" alt="Payment sheet on iPad, methods in a two-column grid"></td>
+    <td align="center" valign="top"><img src="website/public/images/phone.png" width="260" alt="Payment sheet on iPhone"></td>
+    <td align="center" valign="top"><img src="website/public/images/tablet.png" width="460" alt="Payment sheet on iPad, methods in a two-column grid"></td>
   </tr>
   <tr>
     <td align="center"><sub>Phone</sub></td>
@@ -226,7 +229,7 @@ Types are in [`src/grow-headless.d.ts`](src/grow-headless.d.ts). The wire protoc
 
 ## Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: [SECURITY.md](SECURITY.md).
 
 ```bash
 npm install            # library dev dependencies
@@ -238,6 +241,7 @@ npm run build          # compiles src/ to lib/
 
 - [`example/`](example) is an Expo app that runs the library from `src/` with a small backend on Grow's sandbox. See [its README](example/README.md).
 - [`lab/`](lab) is a browser page for trying the UI-free client next to Grow's own web SDK: `node lab/server.mjs`.
+- [`website/`](website) is the documentation site: `cd website && npm install && npm run dev`.
 - `npm pack` builds and packs exactly what gets published.
 
 <details>

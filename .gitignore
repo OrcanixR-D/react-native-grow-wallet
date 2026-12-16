@@ -38,3 +38,7 @@ build/
 # Library build output
 lib/
 *.tgz
+
+# Docs site
+website/.vitepress/cache/
+website/.vitepress/dist/
