@@ -11,7 +11,7 @@ import React, {
   useState,
 } from "react";
 import {
-  ActivityIndicator,
+  AccessibilityInfo,
   Animated,
   AppState,
   Easing,
@@ -360,6 +360,8 @@ export function GrowWalletProvider({
       );
   }
   const [info, setInfo] = useState<GrowWalletInfo | null>(null);
+  // Opening a payment: no page data yet, plain loading. Shows the skeleton.
+  const firstLoad = screen.name === "loading" && !screen.text && !info;
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [values, setValues] = useState<Record<string, string>>({});
   // Number of payments: the customer's choice, or the merchant's fixed number.
@@ -865,22 +867,30 @@ export function GrowWalletProvider({
               <>
                 <View style={s.header}>
                   <View style={{ flex: 1 }}>
+                    {!info && firstLoad ? (
+                      <Pulse style={s.skelSum}>
+                        <View style={[s.bone, { width: 84, height: 16 }]} />
+                        <View style={[s.bone, { width: 64, height: 28 }]} />
+                      </Pulse>
+                    ) : null}
                     {info ? (
                       <Text style={s.sumLabel} numberOfLines={1}>
                         {t("sdk_payment_methods__sum_label")}
                       </Text>
                     ) : null}
                     {/* Like Grow's sheet: the sum as Grow sends it, then a smaller shekel sign. */}
-                    <Text style={s.title}>
-                      {info ? (
-                        <>
-                          <Text style={s.shekel}>₪</Text>
-                          {String(info.sum)}
-                        </>
-                      ) : (
-                        t("app_payment")
-                      )}
-                    </Text>
+                    {!info && firstLoad ? null : (
+                      <Text style={s.title}>
+                        {info ? (
+                          <>
+                            <Text style={s.shekel}>₪</Text>
+                            {String(info.sum)}
+                          </>
+                        ) : (
+                          t("app_payment")
+                        )}
+                      </Text>
+                    )}
                   </View>
                   <View style={s.row}>
                     {!!timer && screen.name !== "result" && (
@@ -937,44 +947,48 @@ export function GrowWalletProvider({
                   <Text style={s.noteText}>{singleNote}</Text>
                 </View>
               ) : null}
-              {screen.name === "loading" && (
+              {firstLoad ? (
+                <MethodsSkeleton label={t("sdk_loader__text")} />
+              ) : screen.name === "loading" ? (
                 <View style={s.center}>
-                  <ActivityIndicator size="large" />
+                  <Spinner size={40} />
                   <Text style={s.muted}>
                     {screen.text ?? t("sdk_loader__text")}
                   </Text>
                 </View>
-              )}
+              ) : null}
 
               {screen.name === "methods" && info && (
-                <ScrollView
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                >
-                  <Text style={s.sectionTitle}>
-                    {t("sdk_payment_methods__how_to_pay")}
-                  </Text>
-                  <PaymentsRow
-                    info={info}
-                    value={paymentNum}
-                    t={t}
-                    onChange={choosePaymentNum}
-                  />
-                  {info.methods.length === 0 ? (
-                    <Text style={s.muted}>{t("app_no_methods")}</Text>
-                  ) : (
-                    <PaymentButtons
-                      methods={info.methods}
-                      googlePayMethods={googlePayMethodsJson(
-                        info.methods,
-                        walletRef.current,
-                      )}
-                      logos={logos}
+                <FadeIn>
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                  >
+                    <Text style={s.sectionTitle}>
+                      {t("sdk_payment_methods__how_to_pay")}
+                    </Text>
+                    <PaymentsRow
+                      info={info}
+                      value={paymentNum}
                       t={t}
-                      onChoose={choose}
+                      onChange={choosePaymentNum}
                     />
-                  )}
-                </ScrollView>
+                    {info.methods.length === 0 ? (
+                      <Text style={s.muted}>{t("app_no_methods")}</Text>
+                    ) : (
+                      <PaymentButtons
+                        methods={info.methods}
+                        googlePayMethods={googlePayMethodsJson(
+                          info.methods,
+                          walletRef.current,
+                        )}
+                        logos={logos}
+                        t={t}
+                        onChoose={choose}
+                      />
+                    )}
+                  </ScrollView>
+                </FadeIn>
               )}
 
               {screen.name === "details" && (
@@ -1048,7 +1062,7 @@ export function GrowWalletProvider({
                     />
                   )}
                   <View style={[s.row, { marginTop: 8 }]}>
-                    <ActivityIndicator size="small" />
+                    <Spinner size={20} />
                     <Text style={s.waitTitleInline}>
                       {screen.method === "bank_transfer"
                         ? t("sdk_bank_transfer_request_pending_title")
@@ -1173,7 +1187,7 @@ function CardForm({
     <View style={s.webviewWrap}>
       {!loaded && (
         <View style={[StyleSheet.absoluteFill, s.webviewLoader]}>
-          <ActivityIndicator size="large" />
+          <Spinner size={40} />
         </View>
       )}
       <Animated.View style={{ flex: 1, opacity: fade }}>
@@ -1630,7 +1644,9 @@ function BankForm({
   });
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
-    const hide = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setTyping(false),
+    );
     return () => {
       show.remove();
       hide.remove();
@@ -1820,7 +1836,9 @@ function BankForm({
                   <View style={[s.list, s.listFill]}>
                     <ScrollView keyboardShouldPersistTaps="handled">
                       {branches.length === 0 && (
-                        <ActivityIndicator style={{ padding: 14 }} />
+                        <View style={{ padding: 14, alignItems: "center" }}>
+                          <Spinner size={24} />
+                        </View>
                       )}
                       {shownBranches.map((b) => (
                         <Pressable
@@ -1893,7 +1911,7 @@ function BankForm({
         onPress={submit}
       >
         {busy ? (
-          <ActivityIndicator color="#fff" />
+          <Spinner size={20} color="#ffffff" track="rgba(255,255,255,0.3)" />
         ) : (
           <Icon name="transfer" size={20} color="#fff" />
         )}
@@ -1986,6 +2004,137 @@ function googlePayMethodsJson(
   } catch {
     return undefined;
   }
+}
+
+// ---------- loading ----------
+
+/** Fades its children's opacity in and out while mounted; still with Reduce Motion. */
+function Pulse({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: React.ComponentProps<typeof View>["style"];
+}) {
+  const v = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | null = null;
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (!live || reduce) return;
+        loop = Animated.loop(
+          Animated.sequence([
+            Animated.timing(v, {
+              toValue: 0.45,
+              duration: 700,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(v, {
+              toValue: 1,
+              duration: 700,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+          ]),
+        );
+        loop.start();
+      });
+    return () => {
+      live = false;
+      loop?.stop();
+    };
+  }, [v]);
+  return (
+    <Animated.View style={[style, { opacity: v }]}>{children}</Animated.View>
+  );
+}
+
+/** The methods screen's shape while Grow's page data loads. */
+function MethodsSkeleton({ label }: { label: string }) {
+  return (
+    <Pulse>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={label}
+      >
+        <View style={[s.bone, s.skelTitle]} />
+        <View style={[s.bone, s.skelRow]} />
+        <View style={s.grid}>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={[s.bone, s.skelBtn]} />
+          ))}
+        </View>
+      </View>
+    </Pulse>
+  );
+}
+
+/** Brand-coloured spinner, the same on iOS and Android. */
+function Spinner({
+  size = 32,
+  color = "#050533",
+  track = "#e3e6ec",
+}: {
+  size?: number;
+  color?: string;
+  track?: string;
+}) {
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(turn, {
+        toValue: 1,
+        duration: 800,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [turn]);
+  const w = Math.max(2, Math.round(size / 10));
+  const r = (size - w) / 2;
+  const c = size / 2;
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/><path d="M${c} ${w / 2} A${r} ${r} 0 0 1 ${size - w / 2} ${c}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/></svg>`;
+  return (
+    <Animated.View
+      accessibilityRole="progressbar"
+      style={{
+        width: size,
+        height: size,
+        transform: [
+          {
+            rotate: turn.interpolate({
+              inputRange: [0, 1],
+              outputRange: ["0deg", "360deg"],
+            }),
+          },
+        ],
+      }}
+    >
+      <SvgXml xml={xml} width={size} height={size} />
+    </Animated.View>
+  );
+}
+
+/** Fades content in when it replaces a loader. */
+function FadeIn({ children }: { children: React.ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  }, [v]);
+  return (
+    <Animated.View style={{ flex: 1, opacity: v }}>{children}</Animated.View>
+  );
 }
 
 function PaymentButtons({
@@ -2398,6 +2547,17 @@ const s = StyleSheet.create({
     writingDirection: "rtl",
   },
   body: { flex: 1 },
+  bone: { backgroundColor: "#eceef2", borderRadius: 8 },
+  skelSum: { gap: 10, alignItems: "flex-start" },
+  skelTitle: {
+    width: "42%",
+    height: 20,
+    marginTop: 2,
+    marginBottom: 14,
+    alignSelf: "flex-start",
+  },
+  skelRow: { height: 60, marginBottom: 14 },
+  skelBtn: { width: "48.5%", height: 54, borderRadius: 10 },
   paymentsRow: {
     flexDirection: "row",
     alignItems: "center",
