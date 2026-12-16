@@ -46,6 +46,7 @@ import {
 } from "./grow-headless";
 import {
   hasGooglePay,
+  googlePayButtonView,
   isReadyToPay,
   loadPaymentData,
   type GooglePayEnvironment,
@@ -917,6 +918,10 @@ export function GrowWalletProvider({
                   ) : (
                     <PaymentButtons
                       methods={info.methods}
+                      googlePayMethods={googlePayMethodsJson(
+                        info.methods,
+                        walletRef.current,
+                      )}
                       logos={logos}
                       t={t}
                       onChoose={choose}
@@ -1743,7 +1748,7 @@ const BRAND: Record<
   6: { bg: "#00353b", fg: "#ffffff", logo: "bit", logoSize: [44, 26] },
   5: { bg: "#009cec", fg: "#ffffff", logo: "paybox", logoSize: [92, 26] },
   15: { bg: "#050533", fg: "#ffffff" },
-  // Grow shows Google's black button.
+  // Fallback when Google's own button (native PayButton) is not in the build.
   14: { bg: "#000000", fg: "#ffffff" },
 };
 
@@ -1756,13 +1761,31 @@ const METHOD_ORDER: PaymentTypeId[] = [
   PaymentType.BANK_TRANSFER,
 ];
 
+// allowedPaymentMethods for Google's button, when Google Pay is offered.
+function googlePayMethodsJson(
+  methods: PaymentTypeId[],
+  wallet: GrowWallet | null,
+): string | undefined {
+  if (!wallet || !methods.includes(PaymentType.GOOGLE_PAY)) return undefined;
+  try {
+    const req = wallet.googlePayConfig().isReadyToPayRequest as {
+      allowedPaymentMethods?: unknown[];
+    };
+    return JSON.stringify(req.allowedPaymentMethods ?? []);
+  } catch {
+    return undefined;
+  }
+}
+
 function PaymentButtons({
   methods,
+  googlePayMethods,
   logos,
   t,
   onChoose,
 }: {
   methods: PaymentTypeId[];
+  googlePayMethods?: string;
   logos: GrowButtonLogos;
   t: Translate;
   onChoose: (m: PaymentTypeId) => void;
@@ -1780,6 +1803,7 @@ function PaymentButtons({
           <PaymentButton
             key={m}
             type={m}
+            googlePayMethods={googlePayMethods}
             logos={logos}
             t={t}
             full={full}
@@ -1793,12 +1817,14 @@ function PaymentButtons({
 
 function PaymentButton({
   type,
+  googlePayMethods,
   logos,
   t,
   full,
   onPress,
 }: {
   type: PaymentTypeId;
+  googlePayMethods?: string;
   logos: GrowButtonLogos;
   t: Translate;
   full: boolean;
@@ -1806,6 +1832,23 @@ function PaymentButton({
 }) {
   const b = BRAND[type];
   const meta = METHOD_META[type];
+  // Google Pay: Google's own button, as Grow's web SDK uses. The drawn button
+  // below is the fallback when the native view isn't available.
+  const GooglePayButton =
+    type === PaymentType.GOOGLE_PAY && googlePayMethods
+      ? googlePayButtonView()
+      : null;
+  if (GooglePayButton && googlePayMethods)
+    return (
+      <View style={[s.gpayBtn, { width: full ? "100%" : "48.5%" }]}>
+        <GooglePayButton
+          style={StyleSheet.absoluteFill}
+          allowedPaymentMethods={googlePayMethods}
+          radius={10}
+          onPress={onPress}
+        />
+      </View>
+    );
   return (
     <Pressable
       onPress={onPress}
@@ -1986,6 +2029,7 @@ const s = StyleSheet.create({
     elevation: 2,
   },
   payBtnText: { fontSize: 17, fontWeight: "700" },
+  gpayBtn: { height: 54 },
   brandMark: {
     width: 132,
     height: 64,

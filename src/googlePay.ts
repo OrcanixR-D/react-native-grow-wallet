@@ -37,6 +37,39 @@ function native(): Native | null {
 
 export type GooglePayEnvironment = "TEST" | "PRODUCTION";
 
+export type GooglePayButtonProps = {
+  /** JSON array of Google Pay allowedPaymentMethods (as in isReadyToPay). */
+  allowedPaymentMethods: string;
+  /** Corner radius in dp. */
+  radius?: number;
+  onPress: () => void;
+  style?: any;
+};
+
+let buttonCached: any;
+
+/**
+ * Google's official Google Pay button (a native view from the same module),
+ * or null where the module isn't in the build.
+ */
+export function googlePayButtonView(): ((props: GooglePayButtonProps) => any) | null {
+  if (buttonCached !== undefined) return buttonCached;
+  if (!native()) return (buttonCached = null);
+  // A build without the view (an older native build) would still get a
+  // component back, which can't render: check Expo's view config first.
+  const getViewConfig = (globalThis as any).expo?.getViewConfig;
+  if (typeof getViewConfig === "function" && !getViewConfig("GrowGooglePay"))
+    return (buttonCached = null);
+  try {
+    buttonCached =
+      require("expo-modules-core").requireNativeViewManager("GrowGooglePay") ??
+      null;
+  } catch {
+    buttonCached = null;
+  }
+  return buttonCached;
+}
+
 /** True when this build includes the native Google Pay module. */
 export function hasGooglePay(): boolean {
   return native() != null;

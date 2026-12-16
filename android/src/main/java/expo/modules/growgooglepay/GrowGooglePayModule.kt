@@ -32,6 +32,17 @@ class GrowGooglePayModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("GrowGooglePay")
 
+    // Google's official Google Pay button.
+    View(GrowGooglePayButtonView::class) {
+      Events("onPress")
+      Prop("allowedPaymentMethods") { view: GrowGooglePayButtonView, json: String ->
+        view.setAllowedPaymentMethods(json)
+      }
+      Prop("radius") { view: GrowGooglePayButtonView, radius: Int ->
+        view.setRadius(radius)
+      }
+    }
+
     // true when Google Pay can be shown on this device (Play services, a
     // supported card network or one can be added).
     AsyncFunction("isReadyToPay") { environment: String, requestJson: String, promise: Promise ->

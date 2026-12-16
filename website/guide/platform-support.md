@@ -11,7 +11,7 @@ Everything except Google Pay is JavaScript on top of `react-native-svg` and `rea
 
 ## Google Pay
 
-Google Pay ships as an optional Expo native module inside the package. Where it can't load, its button is simply not shown and nothing else changes.
+Google Pay ships as an optional Expo native module inside the package. Where it can't load, its button is simply not shown and nothing else changes. The button itself is Google's official one (`PayButton` from Google Play services), the same button Grow's web sheet shows.
 
 - **Expo builds** link it automatically. Run a development build (`npx expo run:android`) or an EAS build; Expo Go can't load it.
 - **Plain React Native** apps can add Expo's module system once with `npx install-expo-modules`, then rebuild. Without it, the package still works, without Google Pay.
