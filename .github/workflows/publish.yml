@@ -1,19 +1,76 @@
-name: Publish to npm
+name: Release
 
-# Push a version tag to publish: `npm version patch && git push --follow-tags`.
+# Work happens on develop; main is for releases. Merging develop into main
+# releases what CHANGELOG.md lists under "Unreleased":
+#   1. CI runs.
+#   2. scripts/release.mjs picks the next version from the headings with
+#      entries (Fixed/Security: patch; Added/Changed/Deprecated: minor;
+#      Removed or BREAKING: major, minor before 1.0.0). Nothing listed: stop.
+#   3. The version bump and the dated changelog are committed to main and
+#      tagged vX.Y.Z.
+#   4. npm (trusted publishing), GitHub Packages, the GitHub Release and the
+#      docs site follow from that tag.
+#   5. main, with the release commit, is merged back into develop.
+# A push whose "Unreleased" is empty (docs, tests, chores) releases nothing.
+#
+# The file name must stay publish.yml: npm's trusted publisher for this
+# package is tied to it. If a step after the tag fails, "Re-run failed jobs"
+# finishes the release from the same tag.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# One release at a time; a release in progress is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   ci:
+    # The release commit is pushed with the workflow's own token, which
+    # starts no workflows; the guard is for safety.
+    if: ${{ !startsWith(github.event.head_commit.message, 'Release v') }}
     uses: ./.github/workflows/ci.yml
 
-  publish:
+  version:
     needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Read the next version from CHANGELOG.md
+        id: plan
+        run: node scripts/release.mjs
+
+      - name: Commit, tag and push the release
+        if: steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json CHANGELOG.md
+          git commit -m "Release v$VERSION"
+          git tag "v$VERSION"
+          # Fails if main moved meanwhile: nothing is published then, and the
+          # next push releases everything together.
+          git push origin "HEAD:main" "v$VERSION"
+
+  npm:
+    needs: version
+    if: needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,6 +79,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.version.outputs.version }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -30,24 +89,30 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or newer.
       - run: npm install -g npm@^11.5.1
       - run: npm ci
-
-      - name: Check the tag matches package.json
+      - name: Publish
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
-            exit 1
+          # Re-runs: skip a version npm already has.
+          if npm view "react-native-grow-wallet@$VERSION" version >/dev/null 2>&1; then
+            echo "$VERSION is already on npm"; exit 0
           fi
           # Pre-releases (1.2.0-beta.1) go to the "next" dist-tag, not "latest".
-          case "$version" in
-            *-*) echo "DIST_TAG=next" >> "$GITHUB_ENV" ;;
-            *)   echo "DIST_TAG=latest" >> "$GITHUB_ENV" ;;
-          esac
+          case "$VERSION" in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish --access public --tag "$tag"
 
-      - run: npm publish --access public --tag "$DIST_TAG"
+  github-packages:
+    needs: version
+    if: needs.version.outputs.version != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/github-packages.yml
+    with:
+      ref: v${{ needs.version.outputs.version }}
 
-  release:
-    needs: publish
+  github-release:
+    needs: [version, npm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -56,10 +121,47 @@ jobs:
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has a release"; exit 0
+          fi
           flags=""
-          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            --title "$GITHUB_REF_NAME" $flags \
-            --notes "Install: \`npm install react-native-grow-wallet@${GITHUB_REF_NAME#v}\` · [Changelog](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) · [Docs](https://orcanixr-d.github.io/react-native-grow-wallet/)"
+          case "$TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$TAG" --verify-tag --generate-notes \
+            --title "$TAG" $flags \
+            --notes "Install: \`npm install react-native-grow-wallet@${TAG#v}\` · [Changelog](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) · [Docs](https://orcanixr-d.github.io/react-native-grow-wallet/)"
 
+  docs:
+    # The release commit dates the changelog; redeploy the site with it.
+    needs: version
+    if: needs.version.outputs.version != ''
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: v${{ needs.version.outputs.version }}
+
+  sync-develop:
+    # Bring the release commit (version, dated changelog) back to develop.
+    needs: [version, npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - name: Merge main into develop
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if ! git merge --no-edit origin/main; then
+            echo "::error::main does not merge cleanly into develop; merge it by hand: git checkout develop && git merge origin/main"
+            exit 1
+          fi
+          git push origin HEAD:develop

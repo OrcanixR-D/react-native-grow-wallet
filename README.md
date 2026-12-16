@@ -255,16 +255,17 @@ npm run build          # compiles src/ to lib/
 <details>
 <summary><b>Releasing</b></summary>
 
-GitHub Actions runs CI ([`ci.yml`](.github/workflows/ci.yml)) on every push and pull request: library typecheck, tests and a dry-run pack, plus the example's typecheck and lint.
+Work happens on `develop`; `main` is for releases. GitHub Actions runs CI ([`ci.yml`](.github/workflows/ci.yml)) on every push to either branch and on pull requests: library typecheck, tests and a dry-run pack, plus the example's typecheck and lint.
 
-Pushing a version tag publishes to npm ([`publish.yml`](.github/workflows/publish.yml)): CI runs again, the tag must match `package.json`, then `npm publish` runs through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored in GitHub and each release carries a provenance statement.
+Releases are automatic ([`publish.yml`](.github/workflows/publish.yml)). Merging `develop` into `main` releases what [CHANGELOG.md](CHANGELOG.md) lists under **Unreleased**:
 
-```bash
-npm version patch          # or minor / major / prerelease --preid beta
-git push --follow-tags
-```
+1. CI runs again.
+2. [`scripts/release.mjs`](scripts/release.mjs) picks the version from the headings with entries: only **Fixed** or **Security** → patch; **Added**, **Changed** or **Deprecated** → minor; **Removed** or a line marked **BREAKING** → major (minor before 1.0.0).
+3. The bump and the dated changelog are committed to `main` as `Release vX.Y.Z` and tagged.
+4. npm ([trusted publishing](https://docs.npmjs.com/trusted-publishers): no npm token in GitHub, each release with a provenance statement), GitHub Packages, the GitHub Release and the docs site follow.
+5. `main` is merged back into `develop`.
 
-Pre-release versions (`1.2.0-beta.1`) are published under the `next` dist-tag; everything else under `latest`.
+An empty **Unreleased** releases nothing, so docs and chores can go to `main` without a new version. Try the plan locally with `node scripts/release.mjs --dry-run`.
 
 </details>
 

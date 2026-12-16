@@ -58,6 +58,7 @@ cd website && npm install && npm run dev
 
 ## Pull requests
 
+- Branch from `develop` and open the pull request against `develop`. `main` only takes releases.
 - Keep each pull request to one change, with a clear title.
 - Add or update tests in `test/` when you change the client.
 - Update the docs (README, `website/`, `docs/`) when behaviour changes, and add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
@@ -65,14 +66,7 @@ cd website && npm install && npm run dev
 
 ## Releases
 
-Maintainers release by bumping the version and pushing the tag:
-
-```bash
-npm version patch   # or minor / major
-git push --follow-tags
-```
-
-GitHub Actions publishes to npm and GitHub Packages and creates the GitHub Release.
+Releases are automatic. A maintainer merges `develop` into `main`; GitHub Actions reads **Unreleased** in [CHANGELOG.md](CHANGELOG.md), picks the next version from its headings (Fixed → patch, Added/Changed → minor, Removed or BREAKING → major), commits and tags it, publishes to npm and GitHub Packages, creates the GitHub Release and merges `main` back into `develop`. No manual version bumps: the changelog decides.
 
 ## Code of conduct
 

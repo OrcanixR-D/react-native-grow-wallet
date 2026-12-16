@@ -14,6 +14,13 @@ on:
       - docs/**
       - CHANGELOG.md
   workflow_dispatch:
+  # From the release workflow, with the release tag, so the site shows the
+  # dated changelog.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -28,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0 # "last updated" dates come from git history
       - uses: actions/setup-node@v4
         with:

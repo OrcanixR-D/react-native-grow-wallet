@@ -2,10 +2,15 @@ name: Publish to GitHub Packages
 
 # Mirrors each npm release to GitHub Packages, which only accepts scoped names:
 # @orcanixr-d/react-native-grow-wallet. npm stays the main install.
-# Runs on version tags; run it by hand to mirror the version on main.
+# Called by the release workflow (publish.yml) for each new version; run it by
+# hand to mirror the version on main.
 on:
-  push:
-    tags: ['v*']
+  workflow_call:
+    inputs:
+      ref:
+        description: Tag to publish
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -19,6 +24,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -38,6 +45,12 @@ jobs:
             *)   echo "DIST_TAG=latest" >> "$GITHUB_ENV" ;;
           esac
 
-      - run: npm publish --tag "$DIST_TAG"
+      - name: Publish
+        run: |
+          # Re-runs: skip a version GitHub Packages already has.
+          if npm view "@orcanixr-d/react-native-grow-wallet@$(node -p "require('./package.json').version")" version >/dev/null 2>&1; then
+            echo "Already published"; exit 0
+          fi
+          npm publish --tag "$DIST_TAG"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
