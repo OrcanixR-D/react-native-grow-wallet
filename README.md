@@ -158,7 +158,20 @@ npm run build          # compiles src/ to lib/
 
 - [`example/`](example) is an Expo app that runs the library from `src/` with a small backend on Grow's sandbox. See [its README](example/README.md).
 - [`lab/`](lab) is a browser page for trying the UI-free client next to Grow's own web SDK: `node lab/server.mjs`.
-- `npm pack` builds and packs exactly what gets published. `npm publish` publishes it.
+- `npm pack` builds and packs exactly what gets published.
+
+### Releasing
+
+GitHub Actions runs CI ([`ci.yml`](.github/workflows/ci.yml)) on every push and pull request: library typecheck, tests and a dry-run pack, plus the example's typecheck and lint.
+
+Pushing a version tag publishes to npm ([`publish.yml`](.github/workflows/publish.yml)): CI runs again, the tag must match `package.json`, then `npm publish` runs through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored in GitHub and each release carries a provenance statement.
+
+```bash
+npm version patch          # or minor / major / prerelease --preid beta
+git push --follow-tags
+```
+
+Pre-release versions (`1.2.0-beta.1`) are published under the `next` dist-tag; everything else under `latest`.
 
 ## License
 
