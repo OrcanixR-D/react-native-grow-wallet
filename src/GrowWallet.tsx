@@ -16,7 +16,9 @@ import {
   AppState,
   Easing,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
+  LayoutAnimation,
   Linking,
   Modal,
   Platform,
@@ -327,10 +329,9 @@ export function GrowWalletProvider({
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
   visibleRef.current = visible;
-  // One fixed sheet height for every screen (share of the window), so moving
-  // between screens never resizes the sheet. 0 = hidden, 1 = shown.
+  // One sheet height (share of the window) for every screen but the bank
+  // form, which is taller so the bank search has room for its list.
   const { height: winH } = useWindowDimensions();
-  const sheetH = Math.round(winH * SHEET_SHARE);
   const anim = useState(() => new Animated.Value(0))[0];
   const animateTo = useCallback(
     (to: 0 | 1, done?: () => void) =>
@@ -347,6 +348,17 @@ export function GrowWalletProvider({
     if (visible) animateTo(1);
   }, [visible, animateTo]);
   const [screen, setScreen] = useState<Screen>({ name: "loading" });
+  const tall = screen.name === "bank";
+  const sheetH = Math.round(winH * (tall ? SHEET_SHARE_TALL : SHEET_SHARE));
+  // Ease the height change instead of jumping (set before this render commits).
+  const tallRef = useRef(tall);
+  if (tallRef.current !== tall) {
+    tallRef.current = tall;
+    if (visibleRef.current)
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(220, "easeInEaseOut", "scaleY"),
+      );
+  }
   const [info, setInfo] = useState<GrowWalletInfo | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -1449,6 +1461,32 @@ function BackLink({ t, onPress }: { t: Translate; onPress: () => void }) {
   );
 }
 
+// Step icons for the bank-transfer explainer: a phone outline with a pen, a
+// bank, and a green check (our own drawings, in the style of Grow's sheet).
+const PHONE = (inner: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="36" viewBox="0 0 32 36" fill="none">` +
+  `<rect x="6" y="2" width="18" height="32" rx="3.5" stroke="#050533" stroke-width="1.6"/>` +
+  `<path d="M12.5 30.5h5" stroke="#050533" stroke-width="1.6" stroke-linecap="round"/>` +
+  inner +
+  `</svg>`;
+const STEP_ICONS = [
+  // Pen writing on the screen.
+  PHONE(
+    `<path d="M13 21.5l1-3.6 8.6-8.6a1.8 1.8 0 0 1 2.6 2.6l-8.6 8.6-3.6 1z" fill="#fff" stroke="#050533" stroke-width="1.6" stroke-linejoin="round"/>` +
+      `<path d="M21 10.9l2.6 2.6" stroke="#050533" stroke-width="1.6"/>`,
+  ),
+  // A bank on the screen.
+  PHONE(
+    `<path d="M10.5 13.5L15 10.5l4.5 3z" stroke="#050533" stroke-width="1.4" stroke-linejoin="round"/>` +
+      `<path d="M11.5 15v5M15 15v5M18.5 15v5M10 21.5h10" stroke="#050533" stroke-width="1.4" stroke-linecap="round"/>`,
+  ),
+  // Approved: a green check badge on the phone.
+  PHONE(
+    `<circle cx="23" cy="19" r="6.5" fill="#6dbf6f"/>` +
+      `<path d="M20.3 19.1l1.9 1.9 3.6-3.7" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+];
+
 /**
  * Grow's bank-transfer explainer (#Gr0W8-bank-transfer-explanation): three
  * steps, a note that the money moves only after approval, and "let's start".
@@ -1462,10 +1500,10 @@ function BankIntro({
   onStart: () => void;
   onBack: () => void;
 }) {
-  const steps: [IconName, string][] = [
-    ["document", "sdk_bank_transfer_first_instruction"],
-    ["bank", "sdk_bank_transfer_second_instruction"],
-    ["check", "sdk_bank_transfer_third_instruction"],
+  const steps = [
+    "sdk_bank_transfer_first_instruction",
+    "sdk_bank_transfer_second_instruction",
+    "sdk_bank_transfer_third_instruction",
   ];
   return (
     <ScrollView contentContainerStyle={s.bankIntro}>
@@ -1474,9 +1512,10 @@ function BankIntro({
         {t("sdk_bank_transer_how_to_pay_title")}
       </Text>
       <View style={s.bankIntroSteps}>
-        {steps.map(([icon, key], i) => (
+        {steps.map((key, i) => (
           <View key={key} style={s.bankIntroStep}>
-            <IconBadge icon={icon} color="#050533" size={18} />
+            <SvgXml xml={STEP_ICONS[i]} width={32} height={36} />
+            <View style={s.bankIntroBar} />
             <Text style={s.bankIntroNum}>{i + 1}</Text>
             <RichText style={s.bankIntroText} text={t(key)} />
           </View>
@@ -1560,6 +1599,17 @@ function BankForm({
   const [owner, setOwner] = useState(defaultOwner);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // While the keyboard is up, hide the texts above the search so the bank or
+  // branch results get the room left above the keyboard.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const pickBank = (code: string | null) => {
     setBank(code);
@@ -1627,18 +1677,24 @@ function BankForm({
     }
   };
 
+  // No scrolling of the form itself: the open bank or branch list takes the
+  // room that is left and scrolls inside; the send button stays in view.
+  const listOpen = !bank || !branch;
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      <BackLink t={t} onPress={onBack} />
-      <Text style={s.sectionTitle}>
-        {t("sdk_bank_transfer_form_instructions_title")}
-      </Text>
-      <Text style={[s.muted, { marginTop: 0, marginBottom: 8 }]}>
-        {t("sdk_bank_transfer_form_instructions_description")}
-      </Text>
+    <View style={s.bankForm}>
+      {typing && listOpen ? null : <BackLink t={t} onPress={onBack} />}
+      {/* The instructions until a bank is picked; after that the branch and
+          account fields need the room. */}
+      {bank || typing ? null : (
+        <>
+          <Text style={s.sectionTitle}>
+            {t("sdk_bank_transfer_form_instructions_title")}
+          </Text>
+          <Text style={[s.muted, { marginTop: 0, marginBottom: 8 }]}>
+            {t("sdk_bank_transfer_form_instructions_description")}
+          </Text>
+        </>
+      )}
 
       <Text style={s.label}>{t("app_bank")}</Text>
       {selected && bank ? (
@@ -1663,8 +1719,8 @@ function BankForm({
             onChangeText={setBankQuery}
             placeholder={t("app_search_bank")}
           />
-          <View style={s.list}>
-            <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+          <View style={[s.list, s.listFill]}>
+            <ScrollView keyboardShouldPersistTaps="handled">
               {shownBanks.map(([code, b]) => (
                 <Pressable
                   key={code}
@@ -1714,11 +1770,8 @@ function BankForm({
                 onChangeText={setBranchQuery}
                 placeholder={t("app_search_branch")}
               />
-              <View style={s.list}>
-                <ScrollView
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                >
+              <View style={[s.list, s.listFill]}>
+                <ScrollView keyboardShouldPersistTaps="handled">
                   {branches.length === 0 && (
                     <ActivityIndicator style={{ padding: 14 }} />
                   )}
@@ -1761,6 +1814,7 @@ function BankForm({
         </>
       )}
 
+      {listOpen ? null : <View style={{ flex: 1 }} />}
       {error ? (
         <View style={s.errorBox}>
           <Icon name="alert" size={18} color="#b42318" />
@@ -1787,7 +1841,7 @@ function BankForm({
           {t("sdk_bank_transfer_form_request_btn")}
         </Text>
       </Pressable>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -2015,8 +2069,9 @@ function BrandMark({
   );
 }
 
-// Sheet height as a share of the window, the same on every screen.
+// Sheet height as a share of the window; the bank form uses the taller one.
 const SHEET_SHARE = 0.65;
+const SHEET_SHARE_TALL = 0.9;
 
 const s = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(15,20,32,0.45)" },
@@ -2058,8 +2113,9 @@ const s = StyleSheet.create({
     marginTop: 10,
     marginBottom: 18,
   },
-  bankIntroSteps: { gap: 16 },
+  bankIntroSteps: { gap: 20 },
   bankIntroStep: { flexDirection: "row", alignItems: "center", gap: 12 },
+  bankIntroBar: { width: 1, height: 28, backgroundColor: "#d9dce3" },
   bankIntroNum: {
     width: 18,
     fontSize: 20,
@@ -2207,6 +2263,9 @@ const s = StyleSheet.create({
     color: "#1c2230",
     textAlign: "right" /* TextInput is not mirrored by direction: rtl */,
   },
+  bankForm: { flex: 1 },
+  // An open bank/branch list fills the form's free height and scrolls inside.
+  listFill: { flex: 1, maxHeight: undefined, minHeight: 96 },
   list: {
     maxHeight: 220,
     borderWidth: 1,
