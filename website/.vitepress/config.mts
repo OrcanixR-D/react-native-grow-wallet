@@ -1,9 +1,16 @@
-import { defineConfig } from "vitepress";
+import { readFileSync } from "node:fs";
+import { defineConfig, type DefaultTheme } from "vitepress";
+
+// The version shown on the site comes from the library's package.json, which
+// the release workflow bumps, so the site never lags behind npm.
+const { version } = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+) as { version: string };
 
 const repo = "https://github.com/OrcanixR-D/react-native-grow-wallet";
 const base = "/react-native-grow-wallet/";
 
-export default defineConfig({
+export default defineConfig<DefaultTheme.Config & { version: string }>({
   base,
   lang: "en-US",
   title: "Grow Wallet for React Native",
@@ -27,6 +34,8 @@ export default defineConfig({
     ["meta", { property: "og:image", content: `https://orcanixr-d.github.io${base}images/tablet.png` }],
   ],
   themeConfig: {
+    // For the pages: useData().theme.version
+    version,
     logo: { light: "/logo.svg", dark: "/logo-dark.svg", alt: "" },
     siteTitle: "react-native-grow-wallet",
     nav: [
@@ -34,7 +43,7 @@ export default defineConfig({
       { text: "API", link: "/api/provider", activeMatch: "/api/" },
       { text: "Reference", link: "/reference/behavior", activeMatch: "/reference/" },
       {
-        text: "v0.1",
+        text: `v${version}`,
         items: [
           { text: "Changelog", link: "/changelog" },
           { text: "npm", link: "https://www.npmjs.com/package/react-native-grow-wallet" },

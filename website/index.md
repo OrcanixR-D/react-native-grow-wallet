@@ -5,11 +5,17 @@ sidebar: false
 aside: false
 ---
 
+<script setup>
+import { useData } from "vitepress";
+// The version comes from package.json, through themeConfig (config.mts).
+const { theme } = useData();
+</script>
+
 <div class="home">
 
 <section class="hero">
   <div class="hero-text">
-    <p class="eyebrow">React Native · Expo · v0.1.1</p>
+    <p class="eyebrow">React Native · Expo · v{{ theme.version }}</p>
     <h1>Grow payments,<br>native in your app.</h1>
     <p class="hero-lead">A payment sheet for Grow (Meshulam) built from React Native views. Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew, with the same events as Grow's web SDK.</p>
     <div class="install vp-doc">
