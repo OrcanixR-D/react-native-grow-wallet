@@ -1682,7 +1682,7 @@ function BankForm({
   const listOpen = !bank || !branch;
   return (
     <View style={s.bankForm}>
-      {typing && listOpen ? null : <BackLink t={t} onPress={onBack} />}
+      {typing ? null : <BackLink t={t} onPress={onBack} />}
       {/* The instructions until a bank is picked; after that the branch and
           account fields need the room. */}
       {bank || typing ? null : (
@@ -1696,8 +1696,16 @@ function BankForm({
         </>
       )}
 
-      <Text style={s.label}>{t("app_bank")}</Text>
-      {selected && bank ? (
+      {/* Typing the account details: bank and branch shrink to one line so
+          the account fields sit above the keyboard. */}
+      {typing && !listOpen && selected && branch ? (
+        <Text style={s.bankSummary} numberOfLines={1}>
+          {selected.title} · {t("app_branch")} {branch.branch_code}
+        </Text>
+      ) : (
+        <Text style={s.label}>{t("app_bank")}</Text>
+      )}
+      {typing && !listOpen ? null : selected && bank ? (
         <Pressable
           style={[s.method, s.methodOn]}
           onPress={() => pickBank(null)}
@@ -1749,8 +1757,10 @@ function BankForm({
 
       {bank && (
         <>
-          <Text style={s.label}>{t("app_branch")}</Text>
-          {branch ? (
+          {typing && !listOpen ? null : (
+            <Text style={s.label}>{t("app_branch")}</Text>
+          )}
+          {typing && !listOpen ? null : branch ? (
             <Pressable
               style={[s.method, s.methodOn]}
               onPress={() => setBranch(null)}
@@ -2264,6 +2274,14 @@ const s = StyleSheet.create({
     textAlign: "right" /* TextInput is not mirrored by direction: rtl */,
   },
   bankForm: { flex: 1 },
+  bankSummary: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#050533",
+    textAlign: "left",
+    writingDirection: "rtl",
+    marginTop: 4,
+  },
   // An open bank/branch list fills the form's free height and scrolls inside.
   listFill: { flex: 1, maxHeight: undefined, minHeight: 96 },
   list: {
