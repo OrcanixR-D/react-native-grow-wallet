@@ -5,7 +5,7 @@ export type PaymentTypeId = 1 | 5 | 6 | 14 | 15;
 export declare const ChargeType: { DIRECT_DEBIT: 1; ONE_PAYMENT: 2; PAYMENTS: 4 };
 export declare const PaymentMethodName: Record<PaymentTypeId, string>;
 
-export type GrowSdkEnvironment = 'DEV' | 'PRODUCTION';
+export type GrowSdkEnvironment = 'SANDBOX' | 'PRODUCTION';
 export type GrowPlatform = 'web' | 'iphone' | 'android';
 
 /** Same shape as Grow's web SDK onSuccess. */
@@ -143,6 +143,8 @@ export declare function createGrowWallet(opts?: {
   log?: (msg: string, data?: unknown) => void;
   /** Your app's URL; Bit opens it after approval instead of Grow's web finish page. */
   returnUrl?: string;
+  /** Grow wallet API base URL. Default: SANDBOX https://sandbox.meshulam.co.il/api/light/web/1.0, PRODUCTION https://secure.meshulam.co.il/api/light/web/1.0. */
+  apiBaseUrl?: string;
   /** List Google Pay when Grow offers it (the app can show Google's sheet). */
   googlePay?: boolean;
 }): GrowWallet;

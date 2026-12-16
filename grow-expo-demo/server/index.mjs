@@ -3,31 +3,31 @@
 //
 //   node server/index.mjs
 //
-// Stage / prod flag:
-//   GROW_ENV=stage|prod          default env when the app doesn't send one (default: stage)
-//   GROW_ALLOWED_ENVS=stage,prod which envs the app may ask for. In a real
-//                                deployment set this to just "prod".
-// Per-env settings (stage falls back to the public example IDs in Grow's docs):
-//   GROW_STAGE_SERVER, GROW_STAGE_USER_ID, GROW_STAGE_PAGE_CODE
-//   GROW_PROD_SERVER,  GROW_PROD_USER_ID,  GROW_PROD_PAGE_CODE
+// Sandbox / production flag:
+//   GROW_ENV=sandbox|production   default env when the app doesn't send one (default: sandbox)
+//   GROW_ALLOWED_ENVS=sandbox,production
+//                                 which envs the app may ask for. In a real
+//                                 deployment set this to just "production".
+// Per-env settings (sandbox falls back to the public example IDs in Grow's docs):
+//   GROW_SANDBOX_SERVER,    GROW_SANDBOX_USER_ID,    GROW_SANDBOX_PAGE_CODE
+//   GROW_PRODUCTION_SERVER, GROW_PRODUCTION_USER_ID, GROW_PRODUCTION_PAGE_CODE
 import http from 'node:http';
 
 const PORT = Number(process.env.PORT || 5180);
-const DEFAULT_ENV = process.env.GROW_ENV === 'prod' ? 'prod' : 'stage';
-const ALLOWED = (process.env.GROW_ALLOWED_ENVS || 'stage,prod').split(',').map((s) => s.trim());
+const DEFAULT_ENV = process.env.GROW_ENV === 'production' ? 'production' : 'sandbox';
+const ALLOWED = (process.env.GROW_ALLOWED_ENVS || 'sandbox,production').split(',').map((s) => s.trim());
 
 const ENVS = {
-  stage: {
-    server: process.env.GROW_STAGE_SERVER || 'https://sandbox.meshulam.co.il',
+  sandbox: {
+    server: process.env.GROW_SANDBOX_SERVER || 'https://sandbox.meshulam.co.il',
     // Example identifiers published in Grow's docs (sandbox only).
-    userId: process.env.GROW_STAGE_USER_ID || '4ec1d595ae764243',
-    pageCode: process.env.GROW_STAGE_PAGE_CODE || 'c34d1f4a546f',
+    userId: process.env.GROW_SANDBOX_USER_ID || '4ec1d595ae764243',
+    pageCode: process.env.GROW_SANDBOX_PAGE_CODE || 'c34d1f4a546f',
   },
-  prod: {
-    // Production host is not stated in the SDK docs: confirm with Grow.
-    server: process.env.GROW_PROD_SERVER || 'https://secure.meshulam.co.il',
-    userId: process.env.GROW_PROD_USER_ID || '',
-    pageCode: process.env.GROW_PROD_PAGE_CODE || '',
+  production: {
+    server: process.env.GROW_PRODUCTION_SERVER || 'https://secure.meshulam.co.il',
+    userId: process.env.GROW_PRODUCTION_USER_ID || '',
+    pageCode: process.env.GROW_PRODUCTION_PAGE_CODE || '',
   },
 };
 

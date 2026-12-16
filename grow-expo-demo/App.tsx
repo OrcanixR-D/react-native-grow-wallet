@@ -135,17 +135,17 @@ function Checkout({
 
         {__DEV__ && (
           <View style={st.segment}>
-            {(["stage", "prod"] as const).map((e) => (
+            {(["sandbox", "production"] as const).map((e) => (
               <Pressable
                 key={e}
                 onPress={() => setEnv(e)}
                 style={[
                   st.segBtn,
-                  env === e && (e === "prod" ? st.segProd : st.segOn),
+                  env === e && (e === "production" ? st.segProd : st.segOn),
                 ]}
               >
                 <Text style={[st.segText, env === e && st.segTextOn]}>
-                  {e === "stage" ? "Stage (sandbox)" : "Prod"}
+                  {e === "sandbox" ? "Sandbox" : "Production"}
                 </Text>
               </Pressable>
             ))}
@@ -155,9 +155,10 @@ function Checkout({
           Grow env: <Text style={{ fontWeight: "700" }}>{env}</Text> → client{" "}
           {GROW_SDK_ENV[env]} · backend {API_URL}
         </Text>
-        {env === "prod" && (
+        {env === "production" && (
           <Text style={st.warn}>
-            Prod charges real money. The server needs GROW_PROD_* credentials.
+            Production charges real money. The server needs GROW_PRODUCTION_*
+            credentials.
           </Text>
         )}
 

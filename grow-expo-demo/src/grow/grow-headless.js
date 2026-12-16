@@ -14,6 +14,13 @@
 // They can change whenever Grow ships a new SDK version.
 
 const CDN = 'https://cdn.meshulam.co.il/sdk';
+// Wallet API base per environment, over Grow's params.json default target.
+const DEFAULT_API_BASE = {
+  SANDBOX: 'https://sandbox.meshulam.co.il/api/light/web/1.0',
+  PRODUCTION: 'https://secure.meshulam.co.il/api/light/web/1.0',
+};
+// Grow's CDN names its sandbox runtime "dev" (api-versions.json, sdk/dev/...).
+const CDN_KEY = { SANDBOX: 'dev', PRODUCTION: 'production' };
 
 export const PaymentType = { CREDIT: 1, PAYBOX: 5, BIT: 6, GOOGLE_PAY: 14, BANK_TRANSFER: 15 };
 export const ChargeType = { DIRECT_DEBIT: 1, ONE_PAYMENT: 2, PAYMENTS: 4 };
@@ -33,7 +40,7 @@ const ERR_BANK_ALREADY_DONE = 1613;
 
 /**
  * @param {object} opts
- * @param {'DEV'|'PRODUCTION'} [opts.environment]
+ * @param {'SANDBOX'|'PRODUCTION'} [opts.environment]
  * @param {'web'|'iphone'|'android'} [opts.platform]  'web' = QR flows, mobile = app deep links
  * @param {string} [opts.origin]   host sent as `origin` / `parent_domain`
  * @param {object} [opts.events]   onSuccess, onFailure, onError, onTimeout,
@@ -48,7 +55,7 @@ const ERR_BANK_ALREADY_DONE = 1613;
  *                                    can show Google's sheet; default false)
  */
 export function createGrowWallet({
-  environment = 'DEV',
+  environment = 'SANDBOX',
   platform = 'web',
   origin = 'localhost',
   events = {},
@@ -57,6 +64,11 @@ export function createGrowWallet({
   timeoutMs = 20000,
   googlePay = false,
   returnUrl = '',
+  // Base URL of Grow's wallet API (drawWalletPageData, doPayment, ...).
+  // Defaults: SANDBOX https://sandbox.meshulam.co.il/api/light/web/1.0,
+  // PRODUCTION https://secure.meshulam.co.il/api/light/web/1.0. PayBox and the
+  // other targets come from Grow's params.json.
+  apiBaseUrl = '',
 } = {}) {
   let api = null;          // { default:{url}, paybox:{url,headers}, payboxPhp:{url} }
   let draw = null;         // drawWalletPageData response .data
@@ -124,7 +136,8 @@ export function createGrowWallet({
   let runtimeRoot = null;
   async function getRuntimeRoot() {
     if (runtimeRoot) return runtimeRoot;
-    const env = environment.toLowerCase();
+    const env = CDN_KEY[environment];
+    if (!env) throw new Error(`Unknown environment ${environment}: use SANDBOX or PRODUCTION`);
     const versions = await (await fetchImpl(`${CDN}/api-versions.json`)).json();
     const v = versions?.['1']?.[env];
     if (!v) throw new Error(`No Grow SDK version for env ${environment}`);
@@ -137,7 +150,9 @@ export function createGrowWallet({
     const root = await getRuntimeRoot();
     const v = root.split('/').pop();
     const params = await (await fetchImpl(`${root}/config/params.json`)).json();
-    api = params.api.baseUrls;
+    api = { ...params.api.baseUrls };
+    const base = apiBaseUrl || DEFAULT_API_BASE[environment];
+    if (base) api.default = { ...api.default, url: base.replace(/\/+$/, '') };
     log(`runtime ${v} params loaded`, api);
     return api;
   }

@@ -21,7 +21,7 @@ npm run server   # backend on :5180, Grow's sandbox by default
 npx expo start   # scan the QR with Expo Go
 ```
 
-Test on Grow's sandbox (stage). Don't run real payments while developing.
+Test on Grow's sandbox. Don't run real payments while developing.
 
 ## License
 

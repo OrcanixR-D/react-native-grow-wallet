@@ -28,8 +28,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SvgXml } from "react-native-svg";
+import { Icon, type IconName } from "./icons";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import {
   bitPaymentIdFromUrl,
@@ -182,8 +182,6 @@ const makeT =
 const hasText = (t: Translate, key: string) =>
   t(key) === key ? undefined : t(key);
 
-type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-
 const METHOD_META: Record<
   PaymentTypeId,
   { label: (t: Translate) => string; app: string; icon: IconName }
@@ -191,16 +189,16 @@ const METHOD_META: Record<
   1: {
     label: (t) => t("app_credit_card"),
     app: "כרטיס אשראי",
-    icon: "credit-card-outline",
+    icon: "card",
   },
-  6: { label: () => "ביט", app: "ביט", icon: "cellphone-check" },
+  6: { label: () => "ביט", app: "ביט", icon: "phone-check" },
   15: {
     label: (t) => t("sdk_payment_methods__bank_transfer_title"),
     app: "אפליקציית הבנק",
-    icon: "bank-outline",
+    icon: "bank",
   },
-  5: { label: () => "PayBox", app: "PayBox", icon: "wallet-outline" },
-  14: { label: () => "Google Pay", app: "Google Pay", icon: "google" },
+  5: { label: () => "PayBox", app: "PayBox", icon: "wallet" },
+  14: { label: () => "Google Pay", app: "Google Pay", icon: "contactless" },
 };
 const WAITING_TYPE: Record<WaitingMethod, PaymentTypeId> = {
   bit: 6,
@@ -216,12 +214,12 @@ const FIELD_RULES: Partial<Record<GrowDisplayField["key"], RegExp>> = {
   email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
 };
 const FIELD_ICON: Record<GrowDisplayField["key"], IconName> = {
-  full_name: "account-outline",
-  phone: "phone-outline",
-  email: "email-outline",
-  invoice_name: "file-document-outline",
-  invoice_license_number: "card-account-details-outline",
-  address: "map-marker-outline",
+  full_name: "user",
+  phone: "phone",
+  email: "mail",
+  invoice_name: "document",
+  invoice_license_number: "id-card",
+  address: "pin",
 };
 
 function IconBadge({
@@ -245,7 +243,7 @@ function IconBadge({
         },
       ]}
     >
-      <MaterialCommunityIcons name={icon} size={size} color={color} />
+      <Icon name={icon} size={size} color={color} />
     </View>
   );
 }
@@ -254,6 +252,7 @@ function IconBadge({
 const CARD_ORIGINS = [
   "https://plus.meshulam.co.il",
   "https://dev.meshulam.co.il",
+  "https://sandbox.meshulam.co.il",
   "https://meshulam.co.il",
   "https://sdk.meshulam.co.il",
   "https://secure.meshulam.co.il",
@@ -271,6 +270,7 @@ export function GrowWalletProvider({
   cardParentOrigin,
   googlePayEnvironment,
   returnUrl,
+  apiBaseUrl,
   events,
   log,
   children,
@@ -279,7 +279,7 @@ export function GrowWalletProvider({
   cardParentOrigin: string;
   /**
    * Google Pay environment for the native sheet. Default: TEST with Grow's
-   * DEV environment (Google's test cards, no real card), else Grow's value.
+   * SANDBOX environment (Google's test cards, no real card), else Grow's value.
    */
   googlePayEnvironment?: GooglePayEnvironment;
   /**
@@ -287,6 +287,12 @@ export function GrowWalletProvider({
    * approves in Bit, Bit opens it instead of Grow's web finish page.
    */
   returnUrl?: string;
+  /**
+   * Grow wallet API base URL. Default: PRODUCTION
+   * Default: SANDBOX https://sandbox.meshulam.co.il/api/light/web/1.0,
+   * PRODUCTION https://secure.meshulam.co.il/api/light/web/1.0.
+   */
+  apiBaseUrl?: string;
   events?: GrowEvents;
   log?: (msg: string, data?: unknown) => void;
   children: React.ReactNode;
@@ -296,7 +302,7 @@ export function GrowWalletProvider({
   eventsRef.current = events;
   const logRef = useRef(log);
   logRef.current = log;
-  // Grow says PRODUCTION even on its sandbox; on DEV use Google's TEST cards.
+  // Grow says PRODUCTION even on its sandbox; on SANDBOX use Google's TEST cards.
   const gpayEnvRef = useRef<(grow: string) => GooglePayEnvironment>(
     () => "TEST",
   );
@@ -400,6 +406,7 @@ export function GrowWalletProvider({
       origin: cardParentOrigin.replace(/^https?:\/\//, ""),
       googlePay: hasGooglePayModule,
       returnUrl,
+      apiBaseUrl,
       // Events are forwarded below; skip the client's own copies of them.
       log: (m, d) => !m.startsWith("event ") && logRef.current?.(m, d),
       events: {
@@ -443,7 +450,7 @@ export function GrowWalletProvider({
         onTick: setSecondsLeft,
       },
     });
-  }, [environment, cardParentOrigin, returnUrl]);
+  }, [environment, cardParentOrigin, returnUrl, apiBaseUrl]);
 
   // Bit reopened the app with the payment id on our return URL. If this
   // wallet still runs that payment, its status checks finish it. If the app
@@ -831,8 +838,8 @@ export function GrowWalletProvider({
                           secondsLeft <= 60 && s.timerPillLow,
                         ]}
                       >
-                        <MaterialCommunityIcons
-                          name="timer-outline"
+                        <Icon
+                          name="timer"
                           size={14}
                           color={secondsLeft <= 60 ? "#c2410c" : "#6b7385"}
                         />
@@ -852,11 +859,7 @@ export function GrowWalletProvider({
                       accessibilityLabel={t("sdk_image_alt__close_wallet")}
                       style={s.closeBtn}
                     >
-                      <MaterialCommunityIcons
-                        name="close"
-                        size={20}
-                        color="#4a5263"
-                      />
+                      <Icon name="close" size={20} color="#4a5263" />
                     </Pressable>
                   </View>
                 </View>
@@ -876,11 +879,7 @@ export function GrowWalletProvider({
               {singleNote &&
               (screen.name === "waiting" || screen.name === "bank") ? (
                 <View style={s.note}>
-                  <MaterialCommunityIcons
-                    name="information-outline"
-                    size={18}
-                    color="#050533"
-                  />
+                  <Icon name="info" size={18} color="#050533" />
                   <Text style={s.noteText}>{singleNote}</Text>
                 </View>
               ) : null}
@@ -1025,11 +1024,7 @@ export function GrowWalletProvider({
                       style={[s.primary, s.primaryRow]}
                       onPress={() => openLink(screen.link)}
                     >
-                      <MaterialCommunityIcons
-                        name="open-in-new"
-                        size={18}
-                        color="#fff"
-                      />
+                      <Icon name="external" size={18} color="#fff" />
                       <Text style={s.primaryText}>
                         {t("app_open_again", {
                           app: METHOD_META[WAITING_TYPE[screen.method]].app,
@@ -1047,7 +1042,7 @@ export function GrowWalletProvider({
 
               {screen.name === "result" && (
                 <View style={s.center}>
-                  <MaterialCommunityIcons
+                  <Icon
                     name={screen.ok ? "check-circle" : "close-circle"}
                     size={72}
                     color={screen.ok ? "#1f9d55" : "#d64545"}
@@ -1069,11 +1064,7 @@ export function GrowWalletProvider({
 
             {/* Always at the bottom of the sheet, on every screen. */}
             <View style={s.footer}>
-              <MaterialCommunityIcons
-                name="shield-lock-outline"
-                size={14}
-                color="#9aa1b0"
-              />
+              <Icon name="shield-lock" size={14} color="#9aa1b0" />
               <Text style={s.footerText}>{t("app_secure")}</Text>
             </View>
           </Animated.View>
@@ -1193,11 +1184,7 @@ function PaymentsRow({
           accessibilityLabel={t("sdk_payment_methods__payments_selection")}
         >
           <Text style={s.selectText}>{paymentsText(info, t, value)}</Text>
-          <MaterialCommunityIcons
-            name="chevron-down"
-            size={20}
-            color="#050533"
-          />
+          <Icon name="chevron-down" size={20} color="#050533" />
         </Pressable>
       ) : (
         <Text style={s.fixedPayments}>{paymentsText(info, t, fixed!)}</Text>
@@ -1242,11 +1229,7 @@ function PaymentsRow({
                       {paymentsText(info, t, n)}
                     </Text>
                     {on ? (
-                      <MaterialCommunityIcons
-                        name="check"
-                        size={20}
-                        color="#050533"
-                      />
+                      <Icon name="check" size={20} color="#050533" />
                     ) : null}
                   </Pressable>
                 );
@@ -1378,11 +1361,7 @@ function ConfirmCancel({
   return (
     <View style={s.cancelWrap}>
       <View style={s.cancelHead}>
-        <MaterialCommunityIcons
-          name="close-circle-outline"
-          size={70}
-          color="#EB001B"
-        />
+        <Icon name="close-circle-outline" size={70} color="#EB001B" />
         <Text style={s.cancelPopupTitle} accessibilityRole="header">
           {t("sdk_cancel_transaction_popup_title")}
         </Text>
@@ -1426,7 +1405,7 @@ function BackLink({ t, onPress }: { t: Translate; onPress: () => void }) {
       hitSlop={8}
       accessibilityRole="button"
     >
-      <MaterialCommunityIcons name="arrow-right" size={18} color="#2f6fed" />
+      <Icon name="arrow-right" size={18} color="#2f6fed" />
       <Text style={s.secondaryText}>{t("app_back_to_methods")}</Text>
     </Pressable>
   );
@@ -1571,7 +1550,7 @@ function BankForm({
       ) : (
         <>
           <Field
-            icon="magnify"
+            icon="search"
             value={bankQuery}
             onChangeText={setBankQuery}
             placeholder={t("app_search_bank")}
@@ -1622,7 +1601,7 @@ function BankForm({
           ) : (
             <>
               <Field
-                icon="map-marker-outline"
+                icon="pin"
                 value={branchQuery}
                 onChangeText={setBranchQuery}
                 placeholder={t("app_search_branch")}
@@ -1659,14 +1638,14 @@ function BankForm({
 
           <Text style={s.label}>{t("app_account_number")}</Text>
           <Field
-            icon="pound"
+            icon="hash"
             value={account}
             onChangeText={(x) => setAccount(x.replace(/\D/g, ""))}
             keyboardType="number-pad"
           />
           <Text style={s.label}>{t("app_account_owner")}</Text>
           <Field
-            icon="account-outline"
+            icon="user"
             value={owner}
             onChangeText={setOwner}
             autoComplete="name"
@@ -1676,11 +1655,7 @@ function BankForm({
 
       {error ? (
         <View style={s.errorBox}>
-          <MaterialCommunityIcons
-            name="alert-circle-outline"
-            size={18}
-            color="#b42318"
-          />
+          <Icon name="alert" size={18} color="#b42318" />
           <Text style={s.errorText}>{error}</Text>
         </View>
       ) : null}
@@ -1698,7 +1673,7 @@ function BankForm({
         {busy ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <MaterialCommunityIcons name="bank-transfer" size={20} color="#fff" />
+          <Icon name="transfer" size={20} color="#fff" />
         )}
         <Text style={s.primaryText}>
           {t("sdk_bank_transfer_form_request_btn")}
@@ -1716,7 +1691,7 @@ function BankLogo({ path }: { path?: string }) {
   return uri ? (
     <Image source={{ uri }} style={s.bankLogo} />
   ) : (
-    <IconBadge icon="bank-outline" color="#050533" size={16} />
+    <IconBadge icon="bank" color="#050533" size={16} />
   );
 }
 
@@ -1730,11 +1705,7 @@ function Field({
 >) {
   return (
     <View style={[s.field, invalid && s.fieldInvalid]}>
-      <MaterialCommunityIcons
-        name={icon}
-        size={18}
-        color={invalid ? "#b42318" : "#9aa1b0"}
-      />
+      <Icon name={icon} size={18} color={invalid ? "#b42318" : "#9aa1b0"} />
       <TextInput
         placeholderTextColor="#9aa1b0"
         {...props}
@@ -1863,7 +1834,7 @@ function BrandContent({
     return <SvgXml xml={xml} width={b.logoSize[0]} height={b.logoSize[1]} />;
   return (
     <View style={s.row}>
-      <MaterialCommunityIcons name={meta.icon} size={20} color={b.fg} />
+      <Icon name={meta.icon} size={20} color={b.fg} />
       <Text style={[s.payBtnText, { color: b.fg }]}>{meta.label(t)}</Text>
     </View>
   );
@@ -1888,7 +1859,7 @@ function BrandMark({
       ]}
     >
       {type === PaymentType.BANK_TRANSFER ? (
-        <MaterialCommunityIcons name="bank-outline" size={30} color={b.fg} />
+        <Icon name="bank" size={30} color={b.fg} />
       ) : (
         <BrandContent type={type} logos={logos} t={t} />
       )}

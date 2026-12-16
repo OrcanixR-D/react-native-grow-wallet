@@ -1,20 +1,20 @@
 import { Platform } from 'react-native';
 import type { GrowSdkEnvironment } from './grow/grow-headless';
 
-// ---- stage / prod flag ----------------------------------------------------
-// Set at start:   EXPO_PUBLIC_GROW_ENV=prod npx expo start
-// Default:        stage
-// In dev builds the demo screen also has a toggle (see App.tsx).
-export type GrowEnv = 'stage' | 'prod';
+// ---- sandbox / production flag ---------------------------------------------
+// Set at start:   EXPO_PUBLIC_GROW_ENV=production npx expo start
+// Default:        sandbox
+// In development builds the demo screen also has a toggle (see App.tsx).
+export type GrowEnv = 'sandbox' | 'production';
 
 export const DEFAULT_GROW_ENV: GrowEnv =
-  process.env.EXPO_PUBLIC_GROW_ENV === 'prod' ? 'prod' : 'stage';
+  process.env.EXPO_PUBLIC_GROW_ENV === 'production' ? 'production' : 'sandbox';
 
 // Which Grow client environment each flag maps to. The server uses the same
 // flag to choose the matching createPaymentProcess host and credentials.
 export const GROW_SDK_ENV: Record<GrowEnv, GrowSdkEnvironment> = {
-  stage: 'DEV',
-  prod: 'PRODUCTION',
+  sandbox: 'SANDBOX',
+  production: 'PRODUCTION',
 };
 
 // Your backend (server/index.mjs). iOS simulator reaches the Mac at localhost,

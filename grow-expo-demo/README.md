@@ -8,7 +8,7 @@ Methods covered: **credit card, Bit, bank transfer, PayBox**, and **Google Pay**
 
 ```bash
 npm install
-npm run server          # backend on :5180 (stage = Grow docs' sandbox IDs)
+npm run server          # backend on :5180 (sandbox = Grow docs' sandbox IDs)
 npx expo start --ios    # or: npx expo start --web
 ```
 
@@ -25,26 +25,33 @@ EXPO_PUBLIC_API_URL=http://<your-mac-LAN-ip>:5180 npx expo run:android --device
 
 In Expo Go, on iOS and on the web the Google Pay button is simply not shown.
 
-## Stage / prod flag
+## Sandbox / production flag
 
 | Where | Flag | Effect |
 |---|---|---|
-| App | `EXPO_PUBLIC_GROW_ENV=stage\|prod` (default `stage`) | Grow client env `DEV` / `PRODUCTION`. Dev builds also show a toggle. |
-| Server | `GROW_ENV=stage\|prod` | Default env when the app sends none |
-| Server | `GROW_ALLOWED_ENVS=prod` | Which envs the app may ask for. **Set this to `prod` only in production.** |
-| Server | `GROW_STAGE_*`, `GROW_PROD_*` (`SERVER`, `USER_ID`, `PAGE_CODE`) | Host and credentials per env |
+| App | `EXPO_PUBLIC_GROW_ENV=sandbox\|production` (default `sandbox`) | Grow client env `SANDBOX` / `PRODUCTION`. Development builds also show a toggle. |
+| Server | `GROW_ENV=sandbox\|production` | Default env when the app sends none |
+| Server | `GROW_ALLOWED_ENVS=production` | Which envs the app may ask for. **Set this to `production` only in production.** |
+| Server | `GROW_SANDBOX_*`, `GROW_PRODUCTION_*` (`SERVER`, `USER_ID`, `PAGE_CODE`) | Host and credentials per env |
 
-Stage falls back to the example IDs published in Grow's docs. Prod needs your own IDs, and its host (`https://secure.meshulam.co.il`) should be confirmed with Grow.
+Hosts:
+
+| | Sandbox | Production |
+|---|---|---|
+| Server API (`createPaymentProcess`) | `https://sandbox.meshulam.co.il/api/light/server/1.0` | `https://secure.meshulam.co.il/api/light/server/1.0` |
+| Wallet API (the sheet) | `https://sandbox.meshulam.co.il/api/light/web/1.0` | `https://secure.meshulam.co.il/api/light/web/1.0` |
+
+Override the wallet API with the provider's `apiBaseUrl`. PayBox hosts come from Grow's SDK config. Sandbox falls back to the example IDs published in Grow's docs; production needs your own IDs.
 
 ```bash
-GROW_PROD_USER_ID=... GROW_PROD_PAGE_CODE=... npm run server
-EXPO_PUBLIC_GROW_ENV=prod npx expo start --ios
+GROW_PRODUCTION_USER_ID=... GROW_PRODUCTION_PAGE_CODE=... npm run server
+EXPO_PUBLIC_GROW_ENV=production npx expo start --ios
 ```
 
 ## Using it in your app
 
 ```tsx
-<GrowWalletProvider environment="DEV" cardParentOrigin="https://localhost" events={{ onSuccess, onFailure }}>
+<GrowWalletProvider environment="SANDBOX" cardParentOrigin="https://localhost" events={{ onSuccess, onFailure }}>
   <App />
 </GrowWalletProvider>
 
@@ -91,6 +98,6 @@ Polling pauses when the app goes to the background and resumes when it comes bac
 - Requests to Grow are sent without cookies (`credentials: 'omit'`), as a browser does for Grow's web SDK. With React Native's default (cookies on), Grow began answering error 714 (access blocked) after a few sessions.
 - PayBox cancel sends only `l`. With the full request body Grow refuses it ("payment type does not match number of payments").
 - PayBox on mobile: the wallet opens the PayBox transaction up front (`StartPayBoxProcess`) and, like Grow's SDK, hides PayBox when Grow refuses it. Grow's sandbox currently refuses it with error 1685 (PayBox identification failed), so PayBox does not show.
-- Bit return to the app: tested on iPhone in Expo Go against Grow's stage, which uses the real Bit app; Bit opened the app. Not documented by Grow or Bit, so ask Grow to confirm it stays supported. The return URL carries the Bit payment id (`?grow_bit=<id>`). If the OS closed the app while the customer was in Bit, the reopened app reads that id and finishes the payment the way Grow's finish page does (`setBitPayment?bit_payment_id=<id>&zone=return`), then shows the result and fires `onSuccess` / `onError`. Still fulfil orders from the `notifyUrl` webhook. In development, a JS reload replays the launch URL, so the same id may be finished twice (an error screen); a real launch does not.
+- Bit return to the app: tested on iPhone in Expo Go against Grow's sandbox, which uses the real Bit app; Bit opened the app. Not documented by Grow or Bit, so ask Grow to confirm it stays supported. The return URL carries the Bit payment id (`?grow_bit=<id>`). If the OS closed the app while the customer was in Bit, the reopened app reads that id and finishes the payment the way Grow's finish page does (`setBitPayment?bit_payment_id=<id>&zone=return`), then shows the result and fires `onSuccess` / `onError`. Still fulfil orders from the `notifyUrl` webhook. In development, a JS reload replays the launch URL, so the same id may be finished twice (an error screen); a real launch does not.
 - The card success message (`postMessage`, forwarded from the WebView) has not been tested with a real card yet.
-- Google Pay environment: Grow's draw says `PRODUCTION` even on its sandbox. With `environment="DEV"` the modal uses Google's `TEST` environment (Google's test cards, no real card); override with the provider's `googlePayEnvironment` prop. Google's `PRODUCTION` environment in a native app needs the app (package name + signing key) approved in the Google Pay & Wallet Console for Grow's merchant ID, which only Grow can arrange. The web SDK's `authJwt` / `merchantOrigin` are web-only and are not sent.
+- Google Pay environment: Grow's draw says `PRODUCTION` even on its sandbox. With `environment="SANDBOX"` the modal uses Google's `TEST` environment (Google's test cards, no real card); override with the provider's `googlePayEnvironment` prop. Google's `PRODUCTION` environment in a native app needs the app (package name + signing key) approved in the Google Pay & Wallet Console for Grow's merchant ID, which only Grow can arrange. The web SDK's `authJwt` / `merchantOrigin` are web-only and are not sent.

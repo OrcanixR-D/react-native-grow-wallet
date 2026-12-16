@@ -9,18 +9,20 @@ Scope: credit card, Bit, bank transfer, PayBox. Apple Pay / Google Pay left out.
 ## Loading chain
 
 1. `gs.min.js` (1.7 KB loader) → `GET cdn.meshulam.co.il/sdk/api-versions.json` → `{"1":{"production":"1.4.2","dev":"1.4.3"}}`
-2. Loads the runtime: `sdk/{ver}/js/mp.min.js` (prod) or `sdk/dev/{ver}/js/mp.min.js`
+2. Loads the runtime: `sdk/{ver}/js/mp.min.js` (production) or `sdk/dev/{ver}/js/mp.min.js` (sandbox)
 3. The runtime loads `html/w.html` (the wallet markup), `css/w.css` and **`config/params.json`** (API base URLs)
 
 `params.json`:
 
-| target | DEV | PRODUCTION |
+| target | Sandbox (Grow's `dev` runtime) | Production |
 |---|---|---|
 | default | `https://dev.meshulam.co.il/api/light/web/1.0` | `https://sdk.meshulam.co.il/api/light/web/1.0` |
 | paybox | `https://devpaybox.grow.security/api/providers/server/1.0` (+ `X-API-KEY` header) | `https://paybox.grow.security/...` (+ `X-API-KEY`) |
 | payboxPhp | `https://dev.meshulam.co.il/api/providers/server/1.0` | `https://sdk.meshulam.co.il/api/providers/server/1.0` |
 
 Load `params.json` at runtime (as `grow-headless.js` does). Don't hardcode its values, because Grow can rotate the key.
+
+`grow-headless.js` overrides only the `default` target: `https://sandbox.meshulam.co.il/api/light/web/1.0` (sandbox) and `https://secure.meshulam.co.il/api/light/web/1.0` (production). Both serve the same wallet API (checked 2026-12-15); sandbox payments draw on the sandbox host and are rejected by the production host.
 
 ## Transport
 

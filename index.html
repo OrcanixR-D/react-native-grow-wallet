@@ -74,7 +74,7 @@
     <section style="margin-top:16px">
       <h2>2 · Open wallet</h2>
       <label>Environment</label>
-      <select id="env"><option>DEV</option><option>PRODUCTION</option></select>
+      <select id="env"><option value="DEV">SANDBOX</option><option value="PRODUCTION">PRODUCTION</option></select>
       <div id="headlessOpts">
         <label>Platform sent to Grow</label>
         <select id="platform">
@@ -211,7 +211,8 @@ async function openHeadless() {
   if (!authCode) return log('err', 'No authCode');
   wallet?.close();
   wallet = createGrowWallet({
-    environment: $('env').value,
+    // Grow's web SDK calls its sandbox "DEV"; this client calls it SANDBOX.
+    environment: $('env').value === 'DEV' ? 'SANDBOX' : 'PRODUCTION',
     platform: $('platform').value,
     origin: location.host,
     log: headlessLog,
