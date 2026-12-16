@@ -88,7 +88,7 @@ export default defineConfig({
       { icon: "npm", link: "https://www.npmjs.com/package/react-native-grow-wallet" },
     ],
     editLink: {
-      pattern: `${repo}/edit/main/website/:path`,
+      pattern: `${repo}/edit/develop/website/:path`,
       text: "Edit this page on GitHub",
     },
     search: { provider: "local" },
