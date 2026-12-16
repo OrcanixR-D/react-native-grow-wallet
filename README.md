@@ -1,21 +1,28 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://orcanixr-d.github.io/react-native-grow-wallet/logo-dark.svg">
+  <img src="https://orcanixr-d.github.io/react-native-grow-wallet/logo.svg" width="56" height="56" alt="">
+</picture>
+
 # react-native-grow-wallet
 
-**A native payment sheet for [Grow](https://grow.business) (Meshulam) in React Native and Expo.**<br>
-Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew and right to left.
+**Grow payments, native in your app.**
 
-[![npm version](https://img.shields.io/npm/v/react-native-grow-wallet?color=cb3837&logo=npm)](https://www.npmjs.com/package/react-native-grow-wallet)
-[![CI](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml)
-[![TypeScript](https://img.shields.io/npm/types/react-native-grow-wallet?logo=typescript&logoColor=white)](src/index.ts)
-[![license](https://img.shields.io/npm/l/react-native-grow-wallet)](LICENSE)
-[![docs](https://img.shields.io/badge/docs-website-2f5bea)](https://orcanixr-d.github.io/react-native-grow-wallet/)
-<br>
-![iOS](https://img.shields.io/badge/iOS-supported-000000?logo=apple)
-![Android](https://img.shields.io/badge/Android-supported-3DDC84?logo=android&logoColor=white)
-![Expo](https://img.shields.io/badge/Expo-compatible-000020?logo=expo)
+A payment sheet for [Grow](https://grow.business) (Meshulam) built from React Native views.<br>
+Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew, with the same events as Grow's web SDK.
+
+[![npm](https://img.shields.io/npm/v/react-native-grow-wallet?style=flat-square&color=111111&label=npm)](https://www.npmjs.com/package/react-native-grow-wallet)
+[![CI](https://img.shields.io/github/actions/workflow/status/OrcanixR-D/react-native-grow-wallet/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml)
+[![types](https://img.shields.io/npm/types/react-native-grow-wallet?style=flat-square&color=111111)](src/index.ts)
+[![license](https://img.shields.io/npm/l/react-native-grow-wallet?style=flat-square&color=111111)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-website-0a7a55?style=flat-square)](https://orcanixr-d.github.io/react-native-grow-wallet/)
+
+`iOS` · `Android` · `Expo` · `React Native`
 
 **[Documentation](https://orcanixr-d.github.io/react-native-grow-wallet/)** · [Getting started](https://orcanixr-d.github.io/react-native-grow-wallet/guide/getting-started) · [API](https://orcanixr-d.github.io/react-native-grow-wallet/api/provider) · [Changelog](CHANGELOG.md)
+
+<br>
 
 <table>
   <tr>
@@ -30,18 +37,18 @@ Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew and right to l
 
 </div>
 
-> ⚠️ **Unofficial.** This package is not made, endorsed or supported by Grow / Meshulam. It calls the same client endpoints Grow's web wallet SDK calls, which Grow does not document and may change at any time. Confirm with Grow before using it in production.
+> **Unofficial.** Not made, endorsed or supported by Grow / Meshulam. It calls the client endpoints Grow's web wallet SDK calls, which Grow does not document and may change at any time. Check with Grow before going to production.
 
 ## Features
 
-- **Native sheet, not a web page.** Built with React Native views. The only WebView is Grow's own hosted card form, so card digits never touch your app.
-- **Every Grow wallet method.** Credit card with installments, Bit, PayBox, bank transfer, and Google Pay on Android.
-- **Bit comes back to your app.** With a `returnUrl`, the sheet finishes the payment when Bit returns, even if the system closed your app in the meantime.
-- **Same events as Grow's web SDK.** `onSuccess`, `onFailure`, `onError`, `onTimeout` and the rest, with Grow's own messages.
-- **Hebrew and right to left**, using Grow's own texts. Tablets get a two-column layout.
-- **Expo and plain React Native.** Google Pay is an optional native module; everything else is JavaScript.
+- **Native views, hosted card form.** The sheet is React Native. The only WebView is Grow's own card form, so card numbers never pass through your code.
+- **Every wallet method.** Card with installments, Bit, PayBox, bank transfer, and Google Pay on Android. Your Grow page decides which ones appear.
+- **Bit returns to your app.** Give it a `returnUrl` and the sheet finishes the payment when Bit sends the customer back, even if the system closed your app.
+- **The web SDK's events.** `onSuccess`, `onFailure`, `onError`, `onTimeout` and the rest, with the same shapes and Grow's own messages.
+- **Hebrew, right to left.** Grow's texts and button art. A list on phones, a two-column grid on tablets.
+- **Expo or bare React Native.** Runs in Expo Go, development builds and plain React Native. Google Pay is an optional native module.
 - **Typed.** Written in TypeScript, with declarations included.
-- **UI-free client** for building your own interface on the same protocol.
+- **UI-free client.** Build your own interface on the same protocol.
 
 ## Contents
 
@@ -140,8 +147,8 @@ function Checkout() {
 
 | Prop | Type | Required | Description |
 |---|---|:---:|---|
-| `environment` | `"SANDBOX" \| "PRODUCTION"` | ✅ | Must match the Grow environment your server created the payment in. |
-| `cardParentOrigin` | `string` | ✅ | Origin the card form runs under. The card WebView loads with it as its base URL, and it is sent to Grow as `parent_domain`. `"https://localhost"` works for testing. |
+| `environment` | `"SANDBOX" \| "PRODUCTION"` | Yes | Must match the Grow environment your server created the payment in. |
+| `cardParentOrigin` | `string` | Yes | Origin the card form runs under. The card WebView loads with it as its base URL, and it is sent to Grow as `parent_domain`. `"https://localhost"` works for testing. |
 | `returnUrl` | `string` | | Your app's own URL. After the customer approves in Bit, Bit opens it instead of Grow's web finish page. See [Bit returning to your app](#bit-returning-to-your-app). |
 | `events` | `GrowEvents` | | Callbacks, see [Events](#events). |
 | `googlePayEnvironment` | `"TEST" \| "PRODUCTION"` | | Environment for Google's sheet. Default: `TEST` on `SANDBOX`, Grow's value on `PRODUCTION`. |
@@ -198,10 +205,10 @@ Which methods show is decided by the Grow page and `createPaymentProcess` (`tran
 
 | | Card, Bit, PayBox, bank transfer | Google Pay (Android) |
 |---|:---:|:---:|
-| Expo, development or production build | ✅ | ✅ |
-| Expo Go | ✅ | – (needs native code) |
-| Plain React Native | ✅ | – |
-| Plain React Native with Expo modules (`npx install-expo-modules`) | ✅ | ✅ |
+| Expo, development or production build | Yes | Yes |
+| Expo Go | Yes | – (needs native code) |
+| Plain React Native | Yes | – |
+| Plain React Native with Expo modules (`npx install-expo-modules`) | Yes | Yes |
 
 Where Google Pay can't load, its button is simply not shown; nothing else changes. Apple Pay is not supported.
 
