@@ -33,7 +33,7 @@
     "react-native": "0.88.2",
     "react-native-svg": "15.16.2",
     "react-native-webview": "14.0.1",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "keywords": [
     "react-native",
