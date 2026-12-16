@@ -1,6 +1,6 @@
 {
   "name": "react-native-grow-wallet",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Unofficial native payment sheet for Grow (Meshulam) wallet payments in React Native and Expo: credit card, Bit, PayBox, bank transfer and Google Pay. Hebrew, RTL.",
   "main": "lib/index.js",
   "module": "lib/index.js",

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 
 - Documentation site on GitHub Pages.
@@ -48,6 +50,7 @@ First public release.
 - Optional Google Pay native module; works in plain React Native without it.
 - `SANDBOX` and `PRODUCTION` environments on `sandbox.meshulam.co.il` and `secure.meshulam.co.il`.
 
-[Unreleased]: https://github.com/OrcanixR-D/react-native-grow-wallet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/OrcanixR-D/react-native-grow-wallet/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/OrcanixR-D/react-native-grow-wallet/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/OrcanixR-D/react-native-grow-wallet/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/OrcanixR-D/react-native-grow-wallet/releases/tag/v0.1.0
