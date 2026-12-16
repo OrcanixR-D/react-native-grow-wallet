@@ -1,10 +1,59 @@
+<div align="center">
+
 # react-native-grow-wallet
 
-A native payment sheet for [Grow](https://grow.business) (Meshulam) wallet payments in React Native and Expo apps: credit card, Bit, PayBox, bank transfer and Google Pay. Hebrew, right to left, and no WebView except Grow's own hosted card form.
+**A native payment sheet for [Grow](https://grow.business) (Meshulam) in React Native and Expo.**<br>
+Credit card, Bit, PayBox, bank transfer and Google Pay, in Hebrew and right to left.
 
-> **Unofficial.** This package is not made, endorsed or supported by Grow / Meshulam. It calls the same client endpoints Grow's web wallet SDK calls, which Grow does not document and may change at any time. Confirm with Grow before using it in production.
+[![npm version](https://img.shields.io/npm/v/react-native-grow-wallet?color=cb3837&logo=npm)](https://www.npmjs.com/package/react-native-grow-wallet)
+[![CI](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/OrcanixR-D/react-native-grow-wallet/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/npm/types/react-native-grow-wallet?logo=typescript&logoColor=white)](src/index.ts)
+[![license](https://img.shields.io/npm/l/react-native-grow-wallet)](LICENSE)
+<br>
+![iOS](https://img.shields.io/badge/iOS-supported-000000?logo=apple)
+![Android](https://img.shields.io/badge/Android-supported-3DDC84?logo=android&logoColor=white)
+![Expo](https://img.shields.io/badge/Expo-compatible-000020?logo=expo)
 
-## Install
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/images/phone.png" width="260" alt="Payment sheet on iPhone"></td>
+    <td align="center" valign="top"><img src="docs/images/tablet.png" width="460" alt="Payment sheet on iPad, methods in a two-column grid"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Phone</sub></td>
+    <td align="center"><sub>Tablet</sub></td>
+  </tr>
+</table>
+
+</div>
+
+> ⚠️ **Unofficial.** This package is not made, endorsed or supported by Grow / Meshulam. It calls the same client endpoints Grow's web wallet SDK calls, which Grow does not document and may change at any time. Confirm with Grow before using it in production.
+
+## Features
+
+- **Native sheet, not a web page.** Built with React Native views. The only WebView is Grow's own hosted card form, so card digits never touch your app.
+- **Every Grow wallet method.** Credit card with installments, Bit, PayBox, bank transfer, and Google Pay on Android.
+- **Bit comes back to your app.** With a `returnUrl`, the sheet finishes the payment when Bit returns, even if the system closed your app in the meantime.
+- **Same events as Grow's web SDK.** `onSuccess`, `onFailure`, `onError`, `onTimeout` and the rest, with Grow's own messages.
+- **Hebrew and right to left**, using Grow's own texts. Tablets get a two-column layout.
+- **Expo and plain React Native.** Google Pay is an optional native module; everything else is JavaScript.
+- **Typed.** Written in TypeScript, with declarations included.
+- **UI-free client** for building your own interface on the same protocol.
+
+## Contents
+
+- [Installation](#installation)
+- [How it fits together](#how-it-fits-together)
+- [Quick start](#quick-start)
+- [API](#api)
+- [Bit returning to your app](#bit-returning-to-your-app)
+- [Payment methods](#payment-methods)
+- [Platform support](#platform-support)
+- [UI-free client](#ui-free-client)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+
+## Installation
 
 ```bash
 npm install react-native-grow-wallet react-native-svg react-native-webview
@@ -14,38 +63,42 @@ npm install react-native-grow-wallet react-native-svg react-native-webview
 yarn add react-native-grow-wallet react-native-svg react-native-webview
 ```
 
-In an Expo app, let Expo pick the peer versions that match your SDK:
+In an **Expo** app, let Expo pick the peer versions that match your SDK:
 
 ```bash
 npx expo install react-native-grow-wallet react-native-svg react-native-webview
 ```
 
-In a plain React Native app, install the iOS pods afterwards:
+In a **plain React Native** app, install the iOS pods afterwards:
 
 ```bash
 cd ios && pod install
 ```
 
-### What works where
-
-| | Card, Bit, PayBox, bank transfer | Google Pay (Android) |
-|---|---|---|
-| Expo, development or production build | ✅ | ✅ |
-| Expo Go | ✅ | – (needs native code) |
-| Plain React Native | ✅ | – |
-| Plain React Native with Expo modules (`npx install-expo-modules`) | ✅ | ✅ |
-
-Google Pay ships as an optional native module. Where it can't load, the Google Pay button is simply not shown; nothing else changes. Apple Pay is not supported.
-
 ## How it fits together
 
-1. **Your server** creates the payment with Grow's server API (`createPaymentProcess`, using your `userId` and `pageCode`) and returns its `authCode` to the app. Grow blocks this call from browsers and apps, and your credentials must stay on the server. [`example/server/index.mjs`](example/server/index.mjs) is a working example.
-2. **The app** opens the sheet with that `authCode`. The customer picks a method and pays inside the sheet.
-3. **Your server** fulfils the order from Grow's `notifyUrl` webhook (then `approveTransaction`), not from the in-app `onSuccess`.
+```mermaid
+sequenceDiagram
+    participant App
+    participant Server as Your server
+    participant Grow
+    App->>Server: Start checkout
+    Server->>Grow: createPaymentProcess (userId, pageCode)
+    Grow-->>Server: authCode
+    Server-->>App: authCode
+    App->>Grow: Payment sheet: customer picks a method and pays
+    Grow->>Server: notifyUrl webhook
+    Server->>Grow: approveTransaction
+```
 
-## Usage
+1. **Your server** creates the payment with Grow's server API and returns its `authCode`. Grow blocks this call from browsers and apps, and your credentials must stay on the server. See the [example server](example/server/index.mjs).
+2. **The app** opens the sheet with that `authCode`.
+3. **Your server** fulfils the order from Grow's `notifyUrl` webhook, not from the in-app `onSuccess`.
+
+## Quick start
 
 ```tsx
+import { Button } from "react-native";
 import { GrowWalletProvider, useGrowWallet } from "react-native-grow-wallet";
 
 export default function App() {
@@ -66,29 +119,56 @@ export default function App() {
 
 function Checkout() {
   const { renderPaymentOptions } = useGrowWallet();
+
   const pay = async () => {
-    const { authCode } = await fetch("https://your.server/create-payment", { method: "POST" }).then((r) => r.json());
+    const { authCode } = await fetch("https://your.server/create-payment", {
+      method: "POST",
+    }).then((r) => r.json());
     await renderPaymentOptions(authCode);
   };
+
   return <Button title="Pay" onPress={pay} />;
 }
 ```
 
-### `GrowWalletProvider` props
+## API
 
-| Prop | Required | What it does |
-|---|---|---|
-| `environment` | ✅ | `"SANDBOX"` or `"PRODUCTION"`. Must match the Grow environment your server created the payment in. |
-| `cardParentOrigin` | ✅ | Origin the card form runs under. The card WebView loads with it as its base URL, and it is sent to Grow as `parent_domain`. `"https://localhost"` works for testing. |
-| `returnUrl` | | Your app's own URL. After the customer approves in Bit, Bit opens it instead of Grow's web finish page. See [Bit return](#bit-returning-to-your-app). |
-| `events` | | Callbacks, see [Events](#events). |
-| `googlePayEnvironment` | | `"TEST"` or `"PRODUCTION"` for Google's sheet. Default: `TEST` on `SANDBOX`, Grow's value on `PRODUCTION`. |
-| `apiBaseUrl` | | Grow wallet API base URL. Default: `https://sandbox.meshulam.co.il/api/light/web/1.0` (sandbox), `https://secure.meshulam.co.il/api/light/web/1.0` (production). |
-| `log` | | `(message, data) => void` for debugging requests and events. |
+### `<GrowWalletProvider>`
 
-`useGrowWallet()` returns `{ renderPaymentOptions(authCode), close() }`.
+| Prop | Type | Required | Description |
+|---|---|:---:|---|
+| `environment` | `"SANDBOX" \| "PRODUCTION"` | ✅ | Must match the Grow environment your server created the payment in. |
+| `cardParentOrigin` | `string` | ✅ | Origin the card form runs under. The card WebView loads with it as its base URL, and it is sent to Grow as `parent_domain`. `"https://localhost"` works for testing. |
+| `returnUrl` | `string` | | Your app's own URL. After the customer approves in Bit, Bit opens it instead of Grow's web finish page. See [Bit returning to your app](#bit-returning-to-your-app). |
+| `events` | `GrowEvents` | | Callbacks, see [Events](#events). |
+| `googlePayEnvironment` | `"TEST" \| "PRODUCTION"` | | Environment for Google's sheet. Default: `TEST` on `SANDBOX`, Grow's value on `PRODUCTION`. |
+| `apiBaseUrl` | `string` | | Grow wallet API base URL. Default: `https://sandbox.meshulam.co.il/api/light/web/1.0` (sandbox) or `https://secure.meshulam.co.il/api/light/web/1.0` (production). |
+| `log` | `(message, data) => void` | | Logs requests and events, for debugging. |
 
-### Bit returning to your app
+### `useGrowWallet()`
+
+| Returns | Description |
+|---|---|
+| `renderPaymentOptions(authCode)` | Opens the sheet for a payment your server created. |
+| `close()` | Closes the sheet. |
+
+### Events
+
+They follow Grow's web SDK:
+
+| Event | When |
+|---|---|
+| `onSuccess({ status: 1, data })` | The payment went through. `data` is `{ payment_sum, full_name, payment_method, number_of_payments, confirmation_number, masav_reference }` (`masav_reference` for bank transfer only). |
+| `onFailure({ status: 0, message })` | The wallet could not open. |
+| `onError({ status: 0, message })` | Any failure after the wallet opened. Messages are Grow's own. |
+| `onTimeout({ status: 0, message })` | The session's time ran out while no payment was under way. A payment in progress can still succeed. |
+| `onPaymentStart`, `onPaymentCancel` | A payment started, or the customer cancelled it. |
+| `onWalletChange("open" \| "close")` | The sheet opened or closed. |
+| `onTick(secondsLeft)` | Every second, with the session time left. |
+
+During a Bit, PayBox or bank-transfer payment, closing the sheet asks first with Grow's "ביטול עסקה" screen, as the web SDK does.
+
+## Bit returning to your app
 
 Without `returnUrl`, Bit sends the customer to Grow's web page after approval. With it, Bit opens your app, and the sheet finishes the payment itself. That works even if the system closed your app while the customer was in Bit.
 
@@ -99,30 +179,28 @@ Without `returnUrl`, Bit sends the customer to Grow's web page after approval. W
 
 Tested with the real Bit app against Grow's sandbox. Neither Grow nor Bit documents this, so confirm it with Grow.
 
-### Events
-
-They follow Grow's web SDK:
-
-- `onSuccess({ status: 1, data })`, where `data` is `{ payment_sum, full_name, payment_method, number_of_payments, confirmation_number, masav_reference }` (`masav_reference` for bank transfer only).
-- `onFailure({ status: 0, message })` only when the wallet cannot open. Any failure after that is `onError`. Messages are Grow's own.
-- `onTimeout` when the session's time runs out, but only while no payment is under way. A payment in progress can still succeed.
-- `onPaymentStart`, `onPaymentCancel`, `onWalletChange` (`"open"` / `"close"`).
-
-During a Bit, PayBox or bank-transfer payment, closing the sheet asks first with Grow's "ביטול עסקה" screen, as the web SDK does.
-
 ## Payment methods
 
 | Method | In the sheet |
 |---|---|
-| Credit card | Grow's hosted card form in a WebView. Card digits never touch your app. Installments when the page allows them. |
+| Credit card | Grow's hosted card form in a WebView. Installments when the page allows them. |
 | Bit | Opens the Bit app, checks the status, and updates itself. |
-| PayBox | Opens the PayBox app, checks the status. |
+| PayBox | Opens the PayBox app and checks the status. |
 | Bank transfer | Bank and branch pickers from Grow's lists, account details, then a request the customer approves in their bank app. |
 | Google Pay | Android only, through Google's native sheet, when Google says the device is ready. |
 
-Which methods show is decided by the Grow page and `createPaymentProcess` (`transactionTypes`). Text comes from Grow's own strings, in Hebrew. On tablets the method buttons show as a two-column grid.
+Which methods show is decided by the Grow page and `createPaymentProcess` (`transactionTypes`). More on each method, installments, customer fields and texts: [docs/BEHAVIOR.md](docs/BEHAVIOR.md).
 
-More detail on each method, installments, customer fields and texts: [docs/BEHAVIOR.md](docs/BEHAVIOR.md).
+## Platform support
+
+| | Card, Bit, PayBox, bank transfer | Google Pay (Android) |
+|---|:---:|:---:|
+| Expo, development or production build | ✅ | ✅ |
+| Expo Go | ✅ | – (needs native code) |
+| Plain React Native | ✅ | – |
+| Plain React Native with Expo modules (`npx install-expo-modules`) | ✅ | ✅ |
+
+Where Google Pay can't load, its button is simply not shown; nothing else changes. Apple Pay is not supported.
 
 ## UI-free client
 
@@ -138,7 +216,7 @@ const { link } = await wallet.payBit();   // open link with Linking.openURL
 
 Types are in [`src/grow-headless.d.ts`](src/grow-headless.d.ts). The wire protocol is described in [`docs/GROW-PROTOCOL.md`](docs/GROW-PROTOCOL.md).
 
-## Caveats
+## Known limitations
 
 - Grow's client endpoints are **undocumented** and may change with any Grow SDK release.
 - Fulfil orders from your server's `notifyUrl` webhook, not from `onSuccess`.
@@ -146,7 +224,9 @@ Types are in [`src/grow-headless.d.ts`](src/grow-headless.d.ts). The wire protoc
 - PayBox on phones is refused by Grow's sandbox at the moment (error 1685), so it doesn't show there.
 - The card form's success message has not been tested with a real card yet.
 
-## Development
+## Contributing
+
+Issues and pull requests are welcome.
 
 ```bash
 npm install            # library dev dependencies
@@ -160,7 +240,8 @@ npm run build          # compiles src/ to lib/
 - [`lab/`](lab) is a browser page for trying the UI-free client next to Grow's own web SDK: `node lab/server.mjs`.
 - `npm pack` builds and packs exactly what gets published.
 
-### Releasing
+<details>
+<summary><b>Releasing</b></summary>
 
 GitHub Actions runs CI ([`ci.yml`](.github/workflows/ci.yml)) on every push and pull request: library typecheck, tests and a dry-run pack, plus the example's typecheck and lint.
 
@@ -173,6 +254,8 @@ git push --follow-tags
 
 Pre-release versions (`1.2.0-beta.1`) are published under the `next` dist-tag; everything else under `latest`.
 
+</details>
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © OrcanixR-D
