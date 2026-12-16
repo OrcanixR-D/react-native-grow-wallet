@@ -13,8 +13,8 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   head: [
-    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
-    ["meta", { name: "theme-color", content: "#2f5bea" }],
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}favicon.svg` }],
+    ["meta", { name: "theme-color", content: "#111111" }],
     ["meta", { property: "og:type", content: "website" }],
     ["meta", { property: "og:title", content: "Grow Wallet for React Native" }],
     [
@@ -27,8 +27,8 @@ export default defineConfig({
     ["meta", { property: "og:image", content: `https://orcanixr-d.github.io${base}images/tablet.png` }],
   ],
   themeConfig: {
-    logo: "/logo.svg",
-    siteTitle: "Grow Wallet",
+    logo: { light: "/logo.svg", dark: "/logo-dark.svg", alt: "" },
+    siteTitle: "react-native-grow-wallet",
     nav: [
       { text: "Guide", link: "/guide/introduction", activeMatch: "/guide/" },
       { text: "API", link: "/api/provider", activeMatch: "/api/" },
