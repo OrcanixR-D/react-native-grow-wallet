@@ -37,7 +37,8 @@ if (info.methods.includes(PaymentType.BIT)) {
 
 | Method | Description |
 |---|---|
-| `open(authCode)` | Opens the payment. Resolves with `GrowWalletInfo`: sum, methods, customer, banks, installments, Grow's texts, time left. |
+| `open(authCode, opts?)` | Opens the payment. Resolves with `GrowWalletInfo`: sum, methods, customer, banks, installments, Grow's texts, time left. `opts.onPageData(info)` runs as soon as Grow's page data is in, alongside the PayBox start (for example Google's `isReadyToPay`); `open()` waits for it. |
+| `preload()` | Fetches Grow's runtime files and button art ahead of the first payment, so `open()` goes straight to the page data. Shared by all wallets of the same environment. Never throws; resolves with the button art. |
 | `close()` | Stops timers and polling. |
 | `describe()` | The last `GrowWalletInfo`, or `null`. |
 | `setFields(fields)` | Sets customer fields (`full_name`, `phone`, …) before paying. |

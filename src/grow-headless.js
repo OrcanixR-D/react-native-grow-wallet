@@ -22,6 +22,25 @@ const DEFAULT_API_BASE = {
 // Grow's CDN names its sandbox runtime "dev" (api-versions.json, sdk/dev/...).
 const CDN_KEY = { SANDBOX: 'dev', PRODUCTION: 'production' };
 
+// Grow's runtime files (version list, params.json, button art) are the same
+// for every payment in an environment: fetched once and shared by all wallets
+// that use the same fetch. Keyed by fetch so tests with their own mock stay apart.
+const defaultFetch = (...a) => fetch(...a);
+const runtimeCache = new WeakMap(); // fetch -> { [environment]: { root, params, logos } }
+function sharedCache(fetchImpl, environment) {
+  let byEnv = runtimeCache.get(fetchImpl);
+  if (!byEnv) runtimeCache.set(fetchImpl, (byEnv = {}));
+  return (byEnv[environment] ??= {});
+}
+// Caches a promise; a failure is not kept, so the next call tries again.
+function once(cache, key, make) {
+  if (!cache[key]) {
+    cache[key] = make();
+    cache[key].catch(() => { delete cache[key]; });
+  }
+  return cache[key];
+}
+
 export const PaymentType = { CREDIT: 1, PAYBOX: 5, BIT: 6, GOOGLE_PAY: 14, BANK_TRANSFER: 15 };
 export const ChargeType = { DIRECT_DEBIT: 1, ONE_PAYMENT: 2, PAYMENTS: 4 };
 export const PaymentMethodName = {
@@ -60,7 +79,7 @@ export function createGrowWallet({
   origin = 'localhost',
   events = {},
   log = () => {},
-  fetch: fetchImpl = (...a) => fetch(...a),
+  fetch: fetchImpl = defaultFetch,
   timeoutMs = 20000,
   googlePay = false,
   returnUrl = '',
@@ -138,10 +157,12 @@ export function createGrowWallet({
     if (runtimeRoot) return runtimeRoot;
     const env = CDN_KEY[environment];
     if (!env) throw new Error(`Unknown environment ${environment}: use SANDBOX or PRODUCTION`);
-    const versions = await (await fetchImpl(`${CDN}/api-versions.json`)).json();
-    const v = versions?.['1']?.[env];
-    if (!v) throw new Error(`No Grow SDK version for env ${environment}`);
-    runtimeRoot = environment === 'PRODUCTION' ? `${CDN}/${v}` : `${CDN}/${env}/${v}`;
+    runtimeRoot = await once(sharedCache(fetchImpl, environment), 'root', async () => {
+      const versions = await (await fetchImpl(`${CDN}/api-versions.json`)).json();
+      const v = versions?.['1']?.[env];
+      if (!v) throw new Error(`No Grow SDK version for env ${environment}`);
+      return environment === 'PRODUCTION' ? `${CDN}/${v}` : `${CDN}/${env}/${v}`;
+    });
     return runtimeRoot;
   }
 
@@ -149,7 +170,8 @@ export function createGrowWallet({
     if (api) return api;
     const root = await getRuntimeRoot();
     const v = root.split('/').pop();
-    const params = await (await fetchImpl(`${root}/config/params.json`)).json();
+    const params = await once(sharedCache(fetchImpl, environment), 'params', async () =>
+      (await fetchImpl(`${root}/config/params.json`)).json());
     api = { ...params.api.baseUrls };
     const base = apiBaseUrl || DEFAULT_API_BASE[environment];
     if (base) api.default = { ...api.default, url: base.replace(/\/+$/, '') };
@@ -162,7 +184,20 @@ export function createGrowWallet({
   // ---------- wallet lifecycle ----------
 
   /** Same role as growPayment.renderPaymentOptions(authCode). */
-  async function open(authCode) {
+  /**
+   * Fetches Grow's runtime files ahead of the first payment (params and
+   * button art), so open() goes straight to the page data. Never throws.
+   */
+  async function preload() {
+    const [, logos] = await Promise.allSettled([loadParams(), getButtonLogos()]);
+    return logos.status === 'fulfilled' ? logos.value : {};
+  }
+
+  /**
+   * opts.onPageData(info) runs as soon as the page data is in, alongside the
+   * PayBox start, e.g. for Google's isReadyToPay; open() waits for both.
+   */
+  async function open(authCode, opts = {}) {
     stopAll();
     await loadParams();
     emit('onWalletChange', 'open');
@@ -181,7 +216,8 @@ export function createGrowWallet({
     draw.transaction_typesArr = (draw.transaction_typesArr || []).map(Number);
 
     // On mobile the runtime opens the PayBox transaction up front.
-    if (platform !== 'web' && draw.transaction_typesArr.includes(PaymentType.PAYBOX)) {
+    const startPayBox = async () => {
+      if (platform === 'web' || !draw.transaction_typesArr.includes(PaymentType.PAYBOX)) return;
       try {
         const r = await post(url('paybox', 'StartPayBoxProcess'),
           { pageHash: authCode, platform }, api.paybox.headers || {});
@@ -191,7 +227,15 @@ export function createGrowWallet({
         log('StartPayBoxProcess failed', String(e));
         dropMethod(PaymentType.PAYBOX);
       }
-    }
+    };
+    const pageData = async () => {
+      try {
+        await opts.onPageData?.(describe());
+      } catch (e) {
+        log('onPageData failed', String(e));
+      }
+    };
+    await Promise.all([startPayBox(), pageData()]);
 
     startCountdown(Number(draw.seconds_left));
     return describe();
@@ -840,23 +884,31 @@ export function createGrowWallet({
    * method: { credit, bit, paybox }. Missing entries mean "use a text label".
    */
   async function getButtonLogos() {
-    const out = {};
     try {
-      const html = await (await fetchImpl(`${await getRuntimeRoot()}/html/w.html`)).text();
-      for (const [key, id] of [['credit', 'credit'], ['bit', 'bit'], ['paybox', 'paybox']]) {
-        const i = html.indexOf(`-btn-${id}"`);
-        if (i < 0) continue;
-        const m = /src="data:image\/svg\+xml;base64,([^"]+)"/.exec(html.slice(i, i + 20000));
-        if (m) out[key] = decodeBase64(m[1]);
-      }
+      const cache = sharedCache(fetchImpl, environment);
+      const root = await getRuntimeRoot();
+      const logos = await once(cache, 'logos', async () => {
+        const html = await (await fetchImpl(`${root}/html/w.html`)).text();
+        const out = {};
+        for (const [key, id] of [['credit', 'credit'], ['bit', 'bit'], ['paybox', 'paybox']]) {
+          const i = html.indexOf(`-btn-${id}"`);
+          if (i < 0) continue;
+          const m = /src="data:image\/svg\+xml;base64,([^"]+)"/.exec(html.slice(i, i + 20000));
+          if (m) out[key] = decodeBase64(m[1]);
+        }
+        // Nothing found: don't keep it, try again next time.
+        if (!Object.keys(out).length) throw new Error('no button art in w.html');
+        return out;
+      });
+      return { ...logos };
     } catch (e) {
       log('button logos unavailable', String(e));
+      return {};
     }
-    return out;
   }
 
   return {
-    open, close, setFields, getButtonLogos, displayFieldsFor, describe: () => (draw ? describe() : null),
+    open, preload, close, setFields, getButtonLogos, displayFieldsFor, describe: () => (draw ? describe() : null),
     payCredit, handleCreditMessage,
     googlePayConfig, startGooglePay, completeGooglePay, abortGooglePay,
     payBit, finishBitReturn, payBankTransfer, getBankBranches, validateBankAccount, payPayBox,

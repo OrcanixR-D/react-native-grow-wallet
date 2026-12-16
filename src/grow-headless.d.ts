@@ -90,7 +90,16 @@ export interface GrowButtonLogos {
 }
 
 export interface GrowWallet {
-  open(authCode: string): Promise<GrowWalletInfo>;
+  /**
+   * Loads the wallet. opts.onPageData runs as soon as Grow's page data is in,
+   * alongside the PayBox start (e.g. Google's isReadyToPay); open() waits for it.
+   */
+  open(
+    authCode: string,
+    opts?: { onPageData?: (info: GrowWalletInfo) => unknown },
+  ): Promise<GrowWalletInfo>;
+  /** Fetches Grow's runtime files ahead of time; resolves with the button art. Never throws. */
+  preload(): Promise<GrowButtonLogos>;
   close(): void;
   setFields(fields: Record<string, string | number | undefined>): void;
   describe(): GrowWalletInfo | null;

@@ -512,6 +512,18 @@ export function GrowWalletProvider({
     return () => sub.remove();
   }, [finishBitFromUrl]);
 
+  // Fetch Grow's runtime files and button art when the app starts, so the
+  // first Pay goes straight to the page data and shows the button art at once.
+  useEffect(() => {
+    let live = true;
+    makeWallet()
+      .preload()
+      .then((l) => live && Object.keys(l).length && setLogos(l));
+    return () => {
+      live = false;
+    };
+  }, [makeWallet]);
+
   const renderPaymentOptions = useCallback(
     async (authCode: string) => {
       walletRef.current?.close();
@@ -526,14 +538,22 @@ export function GrowWalletProvider({
       else animateTo(1); // reopened while still showing or closing
       setVisible(true);
       try {
-        let i = await wallet.open(authCode);
-        // As Grow's SDK: show Google Pay only when Google says it can pay here.
+        // As Grow's SDK: show Google Pay only when Google says it can pay
+        // here. Asked as soon as the page data is in, alongside PayBox's start.
+        let gpayReady: Promise<boolean> | null = null;
+        let i = await wallet.open(authCode, {
+          onPageData: (pre) => {
+            if (!pre.methods.includes(PaymentType.GOOGLE_PAY)) return;
+            const cfg = wallet.googlePayConfig();
+            gpayReady = isReadyToPay(
+              gpayEnvRef.current(cfg.environment),
+              cfg.isReadyToPayRequest,
+            );
+            return gpayReady;
+          },
+        });
         if (i.methods.includes(PaymentType.GOOGLE_PAY)) {
-          const cfg = wallet.googlePayConfig();
-          const ready = await isReadyToPay(
-            gpayEnvRef.current(cfg.environment),
-            cfg.isReadyToPayRequest,
-          );
+          const ready = (await gpayReady) ?? false;
           logRef.current?.("Google Pay isReadyToPay", ready);
           if (!ready)
             i = {
