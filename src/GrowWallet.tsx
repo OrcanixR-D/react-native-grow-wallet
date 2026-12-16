@@ -58,6 +58,8 @@ type Screen =
   | { name: "methods" }
   | { name: "details"; method: PaymentTypeId; fields: GrowDisplayField[] }
   | { name: "card"; url: string }
+  // Grow's "how do you pay by bank transfer?" screen, before the form.
+  | { name: "bankIntro" }
   | { name: "bank" }
   | { name: "waiting"; method: WaitingMethod; link?: string; qr?: string }
   | { name: "result"; ok: boolean; title: string; detail?: string }
@@ -111,6 +113,15 @@ const HE: Record<string, string> = {
   sdk_customer_info_btn__pay_with_bank_transfer: "לתשלום בהעברה בנקאית",
   sdk_customer_info_input__bank_account_empty: "מספר חשבון הוא שדה חובה",
   sdk_customer_info_input__account_owner_name_empty: "שם חשבון הוא שדה חובה",
+  sdk_bank_transer_how_to_pay_title: "איך משלמים בהעברה בנקאית?",
+  sdk_bank_transfer_first_instruction: "<b>ממלאים</b> את פרטי חשבון הבנק שלך",
+  sdk_bank_transfer_second_instruction:
+    "<b>נכנסים</b> תוך 10 דקות לחשבון באתר או באפליקציית הבנק",
+  sdk_bank_transfer_third_instruction:
+    "<b>מאשרים</b> את בקשת התשלום שתופיע בחשבון שלך",
+  sdk_bank_transfer_money_pass_after_confirmation:
+    "הכסף יעבור רק אחרי אישור בקשת התשלום",
+  sdk_bank_transfer_lets_start_btn: "הבנתי, אפשר להתחיל!",
   sdk_bank_transfer_form_instructions_title: "יש למלא את פרטי חשבון הבנק שלך",
   sdk_bank_transfer_form_instructions_description:
     "הכסף יעבור רק אחרי אישור של בקשת התשלום מתוך חשבון הבנק שלך",
@@ -669,7 +680,9 @@ export function GrowWalletProvider({
         : null,
     );
     try {
-      if (m === PaymentType.BANK_TRANSFER) return setScreen({ name: "bank" });
+      // As Grow's sheet: the explainer first, then the bank form.
+      if (m === PaymentType.BANK_TRANSFER)
+        return setScreen({ name: "bankIntro" });
       setScreen({ name: "loading" });
       if (m === PaymentType.CREDIT) {
         const { url } = await w.payCredit({ parentDomain: cardParentOrigin });
@@ -884,7 +897,9 @@ export function GrowWalletProvider({
                 />
               )}
               {singleNote &&
-              (screen.name === "waiting" || screen.name === "bank") ? (
+              (screen.name === "waiting" ||
+                screen.name === "bankIntro" ||
+                screen.name === "bank") ? (
                 <View style={s.note}>
                   <Icon name="info" size={18} color="#050533" />
                   <Text style={s.noteText}>{singleNote}</Text>
@@ -969,6 +984,14 @@ export function GrowWalletProvider({
                     </Pressable>
                   )}
                 </View>
+              )}
+
+              {screen.name === "bankIntro" && (
+                <BankIntro
+                  t={t}
+                  onStart={() => setScreen({ name: "bank" })}
+                  onBack={() => setScreen({ name: "methods" })}
+                />
               )}
 
               {screen.name === "bank" && info && (
@@ -1426,6 +1449,76 @@ function BackLink({ t, onPress }: { t: Translate; onPress: () => void }) {
   );
 }
 
+/**
+ * Grow's bank-transfer explainer (#Gr0W8-bank-transfer-explanation): three
+ * steps, a note that the money moves only after approval, and "let's start".
+ */
+function BankIntro({
+  t,
+  onStart,
+  onBack,
+}: {
+  t: Translate;
+  onStart: () => void;
+  onBack: () => void;
+}) {
+  const steps: [IconName, string][] = [
+    ["document", "sdk_bank_transfer_first_instruction"],
+    ["bank", "sdk_bank_transfer_second_instruction"],
+    ["check", "sdk_bank_transfer_third_instruction"],
+  ];
+  return (
+    <ScrollView contentContainerStyle={s.bankIntro}>
+      <BackLink t={t} onPress={onBack} />
+      <Text style={s.bankIntroTitle} accessibilityRole="header">
+        {t("sdk_bank_transer_how_to_pay_title")}
+      </Text>
+      <View style={s.bankIntroSteps}>
+        {steps.map(([icon, key], i) => (
+          <View key={key} style={s.bankIntroStep}>
+            <IconBadge icon={icon} color="#050533" size={18} />
+            <Text style={s.bankIntroNum}>{i + 1}</Text>
+            <RichText style={s.bankIntroText} text={t(key)} />
+          </View>
+        ))}
+      </View>
+      <View style={s.bankIntroDivider} />
+      <Text style={s.bankIntroNote}>
+        {t("sdk_bank_transfer_money_pass_after_confirmation")}
+      </Text>
+      <Pressable
+        onPress={onStart}
+        accessibilityRole="button"
+        style={({ pressed }) => [s.primary, pressed && s.primaryPressed]}
+      >
+        <Text style={s.primaryText}>
+          {t("sdk_bank_transfer_lets_start_btn")}
+        </Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+/** Grow's texts mark words with <b>; show those bold and drop other tags. */
+function RichText({ text, style }: { text: string; style: any }) {
+  const parts = text.split(/(<b>.*?<\/b>)/gi).filter(Boolean);
+  return (
+    <Text style={style}>
+      {parts.map((p, i) => {
+        const bold = /^<b>(.*)<\/b>$/i.exec(p);
+        const plain = (bold ? bold[1] : p).replace(/<[^>]+>/g, "");
+        return bold ? (
+          <Text key={i} style={s.bold}>
+            {plain}
+          </Text>
+        ) : (
+          plain
+        );
+      })}
+    </Text>
+  );
+}
+
 function BankForm({
   info,
   wallet,
@@ -1580,7 +1673,7 @@ function BankForm({
                 >
                   <BankLogo path={b.icon_path} />
                   <Text
-                    style={[s.methodText, { flex: 1, marginLeft: 12 }]}
+                    style={[s.methodText, { flex: 1 }]}
                     numberOfLines={1}
                   >
                     {b.title}
@@ -1888,7 +1981,7 @@ function BrandContent({
   if (xml && b.logoSize)
     return <SvgXml xml={xml} width={b.logoSize[0]} height={b.logoSize[1]} />;
   return (
-    <View style={s.row}>
+    <View style={[s.row, s.payBtnRow]}>
       <Icon name={meta.icon} size={20} color={b.fg} />
       <Text style={[s.payBtnText, { color: b.fg }]}>{meta.label(t)}</Text>
     </View>
@@ -1954,6 +2047,46 @@ const s = StyleSheet.create({
   },
   detailsPay: { width: "100%", marginTop: 22 },
   steps: { alignSelf: "stretch", gap: 10, marginTop: 6 },
+  // Bank-transfer explainer (Grow's #Gr0W8-bank-transfer-explanation).
+  bankIntro: { paddingBottom: 12 },
+  bankIntroTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#050533",
+    textAlign: "left",
+    writingDirection: "rtl",
+    marginTop: 10,
+    marginBottom: 18,
+  },
+  bankIntroSteps: { gap: 16 },
+  bankIntroStep: { flexDirection: "row", alignItems: "center", gap: 12 },
+  bankIntroNum: {
+    width: 18,
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#050533",
+    textAlign: "center",
+  },
+  bankIntroText: {
+    flex: 1,
+    fontSize: 16,
+    lineHeight: 22,
+    color: "#1c2230",
+    textAlign: "left",
+    writingDirection: "rtl",
+  },
+  bold: { fontWeight: "700" },
+  bankIntroDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "#d9dce3",
+    marginTop: 22,
+    marginBottom: 16,
+  },
+  bankIntroNote: {
+    fontSize: 15,
+    color: "#706a70",
+    textAlign: "center",
+  },
   stepRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   stepNum: {
     width: 24,
@@ -2033,6 +2166,7 @@ const s = StyleSheet.create({
     elevation: 2,
   },
   payBtnText: { fontSize: 17, fontWeight: "700" },
+  payBtnRow: { gap: 16 },
   gpayBtn: { height: 54 },
   brandMark: {
     width: 132,
@@ -2086,6 +2220,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 10,
+    gap: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#eef0f4",
   },

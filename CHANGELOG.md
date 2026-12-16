@@ -8,11 +8,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Documentation site on GitHub Pages.
 - Releases are also published to GitHub Packages as `@orcanixr-d/react-native-grow-wallet`, and each version gets a GitHub Release.
+- Grow's bank-transfer explainer ("איך משלמים בהעברה בנקאית?": three steps and "הבנתי, אפשר להתחיל!") before the bank form, as in Grow's sheet. Grow's `<b>` marks in its texts show as bold.
 
 ### Changed
 
 - The sheet's header matches Grow's: a `סה"כ לתשלום` label over the amount, shown as Grow sends it with the shekel sign before it (`₪1000`). The business name is no longer shown; Grow's sheet doesn't show it either. It is still passed to Google Pay as the merchant name.
 - Google Pay uses Google's official button (Google Play services' `PayButton`, dark, the "G Pay" mark), as Grow's sheet does. Builds without the updated native module fall back to the drawn button.
+- More space between the bank icon and the name in the bank list and on the bank-transfer button.
 - The cancel-transaction screen uses the sheet's white background and full-width buttons; Grow's two grey panels and side-by-side buttons made the long label wrap on phones.
 - Payment methods follow the order of Grow's sheet and sit two per row on phones as well as tablets, with an odd last method taking the whole row. Phones used to show bank transfer on its own row below the others.
 
