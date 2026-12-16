@@ -1741,6 +1741,13 @@ const BRAND: Record<
   14: { bg: "#000000", fg: "#ffffff" },
 };
 
+// Tablet = the screen's shorter side is at least 600pt (iPad, Android tablets).
+const TABLET_MIN_SIDE = 600;
+function useIsTablet() {
+  const { width, height } = useWindowDimensions();
+  return Math.min(width, height) >= TABLET_MIN_SIDE;
+}
+
 function PaymentButtons({
   methods,
   logos,
@@ -1752,8 +1759,13 @@ function PaymentButtons({
   t: Translate;
   onChoose: (m: PaymentTypeId) => void;
 }) {
-  const tiles = methods.filter((m) => m !== PaymentType.BANK_TRANSFER);
-  const hasBank = methods.includes(PaymentType.BANK_TRANSFER);
+  // Tablets: every method is a tile, two per row (2x2 for four methods).
+  // Phones: bank transfer keeps its own full-width row under the tiles.
+  const tablet = useIsTablet();
+  const tiles = tablet
+    ? methods
+    : methods.filter((m) => m !== PaymentType.BANK_TRANSFER);
+  const hasBank = !tablet && methods.includes(PaymentType.BANK_TRANSFER);
   return (
     <View style={s.grid}>
       {tiles.map((m, i) => {
