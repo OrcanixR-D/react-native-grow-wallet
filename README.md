@@ -231,7 +231,8 @@ Types are in [`src/grow-headless.d.ts`](src/grow-headless.d.ts). The wire protoc
 - Grow's client endpoints are **undocumented** and may change with any Grow SDK release.
 - Fulfil orders from your server's `notifyUrl` webhook, not from `onSuccess`.
 - Google Pay `PRODUCTION` in a native app needs your app approved in Google's Pay & Wallet Console for Grow's merchant ID, which only Grow can arrange.
-- PayBox on phones is refused by Grow's sandbox at the moment (error 1685), so it doesn't show there.
+- In Grow's sandbox, a Google Pay payment made with Google's `TEST` cards is refused at the charge step (error 103, "נא לפנות למנהל מערכת 3144*"). The Google Pay sheet itself opens and works.
+- In Grow's sandbox, a bank transfer to the simulator bank (41) is accepted, but Grow never returns the bank's link, so the sheet waits until the customer cancels. Grow's own web sheet does the same.
 - The card form's success message has not been tested with a real card yet.
 
 ## Contributing

@@ -1359,7 +1359,11 @@ function DetailsForm({
   );
 }
 
-/** Grow's cancel-transaction screen (#Gr0W8-cancel-transaction in its w.html / w.css). */
+/**
+ * The cancel-transaction screen: Grow's texts and red cross
+ * (#Gr0W8-cancel-transaction), drawn in the sheet's own white with the
+ * sheet's full-width buttons so long labels never wrap.
+ */
 function ConfirmCancel({
   t,
   onApprove,
@@ -1371,38 +1375,38 @@ function ConfirmCancel({
 }) {
   return (
     <View style={s.cancelWrap}>
-      <View style={s.cancelHead}>
-        <Icon name="close-circle-outline" size={70} color="#EB001B" />
-        <Text style={s.cancelPopupTitle} accessibilityRole="header">
-          {t("sdk_cancel_transaction_popup_title")}
-        </Text>
-      </View>
-      <View style={s.cancelMain}>
-        <Text style={s.cancelTitle}>{t("sdk_cancel_transaction_title")}</Text>
-        <View style={s.cancelButtons}>
-          <Pressable
-            onPress={onApprove}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              s.primary,
-              s.cancelBtn,
-              pressed && s.primaryPressed,
-            ]}
-          >
-            <Text style={s.primaryText}>{t("sdk_cancel_transaction_btn")}</Text>
-          </Pressable>
-          <Pressable
-            onPress={onDecline}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              s.dismissBtn,
-              s.cancelBtn,
-              pressed && s.primaryPressed,
-            ]}
-          >
-            <Text style={s.dismissText}>{t("sdk_dismiss_btn")}</Text>
-          </Pressable>
-        </View>
+      <Icon name="close-circle-outline" size={64} color="#EB001B" />
+      <Text style={s.cancelPopupTitle} accessibilityRole="header">
+        {t("sdk_cancel_transaction_popup_title")}
+      </Text>
+      <Text style={s.cancelTitle}>{t("sdk_cancel_transaction_title")}</Text>
+      <View style={s.cancelButtons}>
+        <Pressable
+          onPress={onApprove}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            s.primary,
+            s.cancelBtn,
+            pressed && s.primaryPressed,
+          ]}
+        >
+          <Text style={s.primaryText} numberOfLines={1}>
+            {t("sdk_cancel_transaction_btn")}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={onDecline}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            s.dismissBtn,
+            s.cancelBtn,
+            pressed && s.primaryPressed,
+          ]}
+        >
+          <Text style={s.dismissText} numberOfLines={1}>
+            {t("sdk_dismiss_btn")}
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -2341,35 +2345,30 @@ const s = StyleSheet.create({
   },
   primaryPressed: { opacity: 0.85 },
   primaryText: { color: "#fff", fontWeight: "400", fontSize: 18 },
-  // Grow's cancel-transaction screen (w.css #Gr0W8-cancel-transaction).
-  cancelWrap: { flex: 1, marginHorizontal: -18, marginTop: 4 },
-  cancelHead: {
-    backgroundColor: "#f5f5f5",
-    alignItems: "center",
-    paddingTop: 25,
-    paddingBottom: 18,
-    gap: 14,
-    borderTopLeftRadius: 15,
-    borderTopRightRadius: 15,
-  },
-  cancelPopupTitle: { fontSize: 18, color: "#050533", textAlign: "center" },
-  cancelMain: {
+  // Cancel-transaction screen: the sheet's white, centred, full-width buttons.
+  cancelWrap: {
     flex: 1,
-    backgroundColor: "#ededed",
-    padding: 18,
-    paddingTop: 28,
     alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 24,
   },
-  cancelTitle: {
-    width: "80%",
-    fontSize: 18,
-    fontWeight: "400",
+  cancelPopupTitle: {
+    fontSize: 20,
+    fontWeight: "600",
     color: "#050533",
     textAlign: "center",
-    marginBottom: 40,
+    marginTop: 14,
   },
-  cancelButtons: { width: "80%", flexDirection: "row", gap: 12 },
-  cancelBtn: { flex: 1, height: 44, marginTop: 0, alignSelf: "auto" },
+  cancelTitle: {
+    fontSize: 17,
+    lineHeight: 24,
+    color: "#706a70",
+    textAlign: "center",
+    marginTop: 8,
+    marginBottom: 28,
+  },
+  cancelButtons: { alignSelf: "stretch", gap: 12 },
+  cancelBtn: { height: 50, marginTop: 0, alignSelf: "stretch" },
   dismissBtn: {
     borderRadius: 6,
     borderWidth: 1,

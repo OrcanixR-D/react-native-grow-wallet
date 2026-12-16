@@ -13,7 +13,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - The sheet's header matches Grow's: a `סה"כ לתשלום` label over the amount, shown as Grow sends it with the shekel sign before it (`₪1000`). The business name is no longer shown; Grow's sheet doesn't show it either. It is still passed to Google Pay as the merchant name.
 - Google Pay uses Google's official button (Google Play services' `PayButton`, dark, the "G Pay" mark), as Grow's sheet does. Builds without the updated native module fall back to the drawn button.
+- The cancel-transaction screen uses the sheet's white background and full-width buttons; Grow's two grey panels and side-by-side buttons made the long label wrap on phones.
 - Payment methods follow the order of Grow's sheet and sit two per row on phones as well as tablets, with an odd last method taking the whole row. Phones used to show bank transfer on its own row below the others.
+
+### Fixed
+
+- Google Pay: `chargePaymentToken` always sends `process_code`, as Grow's web SDK does. Grow's sandbox `doPayment` returns none, and Grow rejected the request without it ("חסרים נתונים:process_code").
 
 ## [0.1.1] - 2026-12-16
 

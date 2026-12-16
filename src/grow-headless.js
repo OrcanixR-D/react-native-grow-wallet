@@ -666,7 +666,10 @@ export function createGrowWallet({
         token_type: 'GooglePay',
         card_token: pm.tokenizationData?.token,
         initial_payment_id: process.initial_payment_id ?? base.initial_payment_id,
-        process_code: process.process_code,
+        // Grow's SDK sends this through URLSearchParams even when doPayment
+        // returned none, i.e. as the text "undefined"; Grow's server rejects
+        // the request when the field is missing ("חסרים נתונים:process_code").
+        process_code: String(process.process_code),
         ...flattenForm(pm.info, 'info'),
         ...flattenForm(userDetails, 'user_details'),
       });

@@ -35,6 +35,8 @@ export default function App() {
     const d =
       data === undefined ? undefined : JSON.stringify(data).slice(0, 300);
     setLines((l) => [{ t, msg, data: d }, ...l].slice(0, 80));
+    // Also in Metro's terminal, to follow a payment while the sheet is open.
+    if (__DEV__) console.log(`[grow] ${msg}`, d ?? "");
   }, []);
 
   return (
