@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "vitepress": "^1.6.4"
   }
 }
